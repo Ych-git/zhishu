@@ -1,0 +1,161 @@
+services:
+  # ==================== 基础设施 ====================
+
+  mysql:
+    image: mysql:8.0
+    container_name: zhishu-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: zhishu_dev
+      MYSQL_USER: zhishu_dev
+      MYSQL_PASSWORD: zhishu_dev_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "zhishu_dev", "-pzhishu_dev_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - zhishu-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: zhishu-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - zhishu-net
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: zhishu-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - zhishu-net
+
+  elasticsearch:
+    build: ./docker/elasticsearch
+    image: zhishu-elasticsearch:8.10.2-ik
+    container_name: zhishu-elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:9200 | grep 200"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    networks:
+      - zhishu-net
+
+  # ==================== 后端 ====================
+
+  backend:
+    build: ./backend
+    image: zhishu-backend:latest
+    container_name: zhishu-backend
+    restart: unless-stopped
+    volumes:
+      - backend_uploads:/app/uploads
+      - ./backend/.env.docker:/app/.env:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - zhishu-net
+
+  # ==================== 前端 ====================
+
+  client-frontend:
+    build: ./frontend/client
+    image: zhishu-client:latest
+    container_name: zhishu-client
+    restart: unless-stopped
+    networks:
+      - zhishu-net
+
+  engineer-frontend:
+    build: ./frontend/engineer
+    image: zhishu-engineer:latest
+    container_name: zhishu-engineer
+    restart: unless-stopped
+    networks:
+      - zhishu-net
+
+  admin-frontend:
+    build: ./frontend/admin
+    image: zhishu-admin:latest
+    container_name: zhishu-admin
+    restart: unless-stopped
+    networks:
+      - zhishu-net
+
+  # ==================== 反向代理 ====================
+
+  nginx:
+    image: nginx:alpine
+    container_name: zhishu-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - backend
+      - client-frontend
+      - engineer-frontend
+      - admin-frontend
+    networks:
+      - zhishu-net
+
+volumes:
+  mysql_data:
+  redis_data:
+  rabbitmq_data:
+  es_data:
+  backend_uploads:
+
+networks:
+  zhishu-net:
+    driver: bridge

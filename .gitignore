@@ -1,0 +1,64 @@
+# AI工具全量忽略（.claude整个文件夹 + CLAUDE.md）
+.claude/
+CLAUDE.md
+
+# 文档目录全部忽略
+docs/
+
+# --------------------------
+# 下面保留你原有所有规则不变
+# 密钥和凭证
+*.pem
+*.key
+credentials.json
+.npmrc
+.aws/
+.ssh/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+*.egg
+.venv/
+.venv311/
+venv/
+env/
+*.so
+.Python
+backend/uploads/
+backend/*.db
+*.log
+coverage/
+htmlcov/
+
+# Node / Frontend
+node_modules/
+frontend/*/dist/
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+docker/mysql/data/
+docker/redis/data/
+docker/rabbitmq/data/
+docker/es/data/
+docker-compose.override.yml
+
+# 环境文件（保留 .env.docker）
+.env
+.env.local
+.env.*.local
+!.env.docker
+
+.cursor/
+.aider*
+.continue/
+.cody/
+.codex/
