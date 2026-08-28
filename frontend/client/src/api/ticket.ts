@@ -25,7 +25,7 @@ export const ticketApi = {
   create: (data: { title: string; description: string; category?: string; priority?: string }) =>
     httpClient.post('/tickets', data),
 
-  myList: (params: { page?: number; size?: number }) =>
+  myList: (params: { page?: number; size?: number; status?: string; search?: string }) =>
     httpClient.get('/tickets/my', { params }),
 
   detail: (id: string) =>

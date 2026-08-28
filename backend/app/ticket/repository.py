@@ -32,11 +32,27 @@ class TicketRepository:
         r = await self.db.execute(stmt)
         return r.scalar_one_or_none()
 
-    async def get_by_creator(self, user_id: str, page: int = 1, size: int = 20) -> tuple[list[ServiceTicket], int]:
+    async def get_by_creator(
+        self,
+        user_id: str,
+        page: int = 1,
+        size: int = 20,
+        status: str | None = None,
+        search: str | None = None,
+    ) -> tuple[list[ServiceTicket], int]:
         offset = (page - 1) * size
-        count_stmt = select(func.count(ServiceTicket.id)).where(ServiceTicket.creator_id == user_id)
+        conditions = [ServiceTicket.creator_id == user_id]
+        if status:
+            conditions.append(ServiceTicket.status == status)
+        if search:
+            conditions.append(or_(
+                ServiceTicket.title.contains(search),
+                ServiceTicket.description.contains(search),
+            ))
+        where_clause = and_(*conditions)
+        count_stmt = select(func.count(ServiceTicket.id)).where(where_clause)
         total = (await self.db.execute(count_stmt)).scalar() or 0
-        stmt = (select(ServiceTicket).where(ServiceTicket.creator_id == user_id)
+        stmt = (select(ServiceTicket).where(where_clause)
                 .order_by(ServiceTicket.created_at.desc()).offset(offset).limit(size))
         rows = (await self.db.execute(stmt)).scalars().all()
         return list(rows), total

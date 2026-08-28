@@ -18,6 +18,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    if op.get_bind().info.get("zhishu_fresh_baseline"):
+        return
     # phone 字段添加唯一约束（MySQL 中 NULL 值不受唯一约束限制）
     op.create_unique_constraint('uq_sys_user_phone', 'sys_user', ['phone'])
 

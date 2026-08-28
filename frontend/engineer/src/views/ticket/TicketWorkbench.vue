@@ -134,17 +134,16 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const r = await engineerTicketApi.list({ page: page.value, size: pageSize })
+    const r = await engineerTicketApi.list({
+      page: page.value,
+      size: pageSize,
+      search: search.value || undefined,
+      status: filterStatus.value || undefined,
+      priority: filterPriority.value || undefined,
+    })
     const rows = r.data?.rows || []
-    let filtered = rows
-    if (search.value) {
-      const q = search.value.toLowerCase()
-      filtered = filtered.filter((t: any) => t.title?.toLowerCase().includes(q))
-    }
-    if (filterStatus.value) filtered = filtered.filter((t: any) => t.status === filterStatus.value)
-    if (filterPriority.value) filtered = filtered.filter((t: any) => t.priority === filterPriority.value)
-    tickets.value = filtered
-    total.value = filtered.length
+    tickets.value = rows
+    total.value = r.data?.total || 0
     stats.total = rows.length
     stats.active = rows.filter((t: any) => ['processing'].includes(t.status)).length
     stats.resolved = rows.filter((t: any) => t.status === 'completed').length

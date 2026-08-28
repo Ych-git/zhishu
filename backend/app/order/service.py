@@ -41,11 +41,13 @@ class OrderRepository:
         r = await self.db.execute(stmt)
         return list(r.scalars().all())
 
-    async def get_by_customer(self, customer_id: str, page: int, size: int, status: str | None = None) -> tuple[list[ServiceOrder], int]:
+    async def get_by_customer(self, customer_id: str, page: int, size: int, status: str | None = None, search: str | None = None) -> tuple[list[ServiceOrder], int]:
         offset = (page - 1) * size
         conditions = [ServiceOrder.customer_id == customer_id]
         if status:
             conditions.append(ServiceOrder.status == status)
+        if search:
+            conditions.append(ServiceOrder.order_no.contains(search))
         where_clause = and_(*conditions) if len(conditions) > 1 else conditions[0]
         total = (await self.db.execute(select(func.count(ServiceOrder.id)).where(where_clause))).scalar() or 0
         stmt = (select(ServiceOrder).where(where_clause).order_by(ServiceOrder.created_at.desc())
@@ -189,8 +191,8 @@ class OrderService:
             raise NotFoundException("订单", order_id)
         return o
 
-    async def get_customer_orders(self, customer_id: str, page: int = 1, size: int = 20, status: str | None = None):
-        return await self.repo.get_by_customer(customer_id, page, size, status=status)
+    async def get_customer_orders(self, customer_id: str, page: int = 1, size: int = 20, status: str | None = None, search: str | None = None):
+        return await self.repo.get_by_customer(customer_id, page, size, status=status, search=search)
 
     async def get_all(self, page: int = 1, size: int = 20, status: str | None = None, search: str | None = None):
         return await self.repo.list_all(page, size, status=status, search=search)

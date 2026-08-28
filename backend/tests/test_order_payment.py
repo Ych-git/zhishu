@@ -10,6 +10,7 @@ from app.user.models import User
 from app.ticket.models import ServiceTicket, TicketLog, TicketComment, TicketRating, AuditLog
 from app.quotation.models import ServiceQuotation
 from app.order.models import ServiceOrder, PaymentRecord
+from app.outbox.models import OutboxEvent
 from app.auth.utils import hash_password
 from app.shared.database import get_db
 
@@ -159,6 +160,10 @@ async def test_customer_cannot_view_others_order_detail():
 
         r = await c.get(f"/api/v1/client/orders/{oid}", headers={"Authorization": f"Bearer {other_token}"})
         assert r.status_code == 403
+        r = await c.get(f"/api/v1/payment/status/{oid}", headers={"Authorization": f"Bearer {other_token}"})
+        assert r.status_code == 403
+        r = await c.get(f"/api/v1/payment/status/{oid}", headers={"Authorization": f"Bearer {ct}"})
+        assert r.status_code == 200
 
 
 @pytest.mark.asyncio
@@ -242,7 +247,6 @@ async def test_payment_callback_falls_back_when_redis_lock_unavailable(monkeypat
 
     await _seed()
     monkeypatch.setattr("app.payment.service.redis_client", BrokenRedis())
-    monkeypatch.setattr("app.shared.event_publisher.publish_event", noop_publish)
 
     async with _factory() as s:
         customer = (await s.execute(select(User).where(User.username == "cus1"))).scalar_one()
@@ -301,9 +305,7 @@ async def test_payment_callback_falls_back_when_redis_lock_unavailable(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_payment_success_event_published_after_commit(monkeypatch):
-    published = []
-
+async def test_payment_success_event_persisted_with_commit(monkeypatch):
     class BrokenRedis:
         async def set(self, *args, **kwargs):
             raise RuntimeError("redis down")
@@ -311,19 +313,8 @@ async def test_payment_success_event_published_after_commit(monkeypatch):
         async def eval(self, *args, **kwargs):
             raise RuntimeError("redis down")
 
-    async def assert_committed_before_publish(routing_key, payload):
-        async with _factory() as verify_session:
-            order = await verify_session.get(ServiceOrder, payload["order_id"])
-            record = (await verify_session.execute(
-                select(PaymentRecord).where(PaymentRecord.order_id == payload["order_id"])
-            )).scalar_one()
-            assert order.status == "paid"
-            assert record.status == "success"
-        published.append((routing_key, payload))
-
     await _seed()
     monkeypatch.setattr("app.payment.service.redis_client", BrokenRedis())
-    monkeypatch.setattr("app.shared.event_publisher.publish_event", assert_committed_before_publish)
 
     async with _factory() as s:
         customer = (await s.execute(select(User).where(User.username == "cus1"))).scalar_one()
@@ -379,8 +370,20 @@ async def test_payment_success_event_published_after_commit(monkeypatch):
         })
 
     assert paid_order.status == "paid"
-    assert published
-    assert published[0][0] == "payment.success"
+    async with _factory() as verify_session:
+        stored_order = await verify_session.get(ServiceOrder, paid_order.id)
+        stored_record = (await verify_session.execute(
+            select(PaymentRecord).where(PaymentRecord.order_id == paid_order.id)
+        )).scalar_one()
+        event = (await verify_session.execute(
+            select(OutboxEvent).where(
+                OutboxEvent.event_type == "payment.success",
+                OutboxEvent.payload["order_id"].as_string() == paid_order.id,
+            )
+        )).scalar_one()
+        assert stored_order.status == "paid"
+        assert stored_record.status == "success"
+        assert event.status == "pending"
 
 
 @pytest.mark.asyncio
@@ -406,3 +409,33 @@ async def test_missing_amount_rejected():
             "pay_no": r.json()["data"]["pay_no"], "transaction_id": "txn",
         })
         assert r.status_code == 400  # 缺少金额字段
+
+
+@pytest.mark.asyncio
+async def test_payment_success_handler_is_idempotent(monkeypatch):
+    async def noop_publish(*args, **kwargs):
+        return None
+
+    await _seed()
+    monkeypatch.setattr("app.shared.es_sync.publish_sync", noop_publish)
+
+    async with _factory() as s:
+        customer = (await s.execute(select(User).where(User.username == "cus1"))).scalar_one()
+        engineer = (await s.execute(select(User).where(User.username == "eng1"))).scalar_one()
+        ticket = ServiceTicket(
+            title="idempotent payment event",
+            description="desc",
+            creator_id=customer.id,
+            assignee_id=engineer.id,
+            status="paying",
+            priority="P3",
+        )
+        s.add(ticket)
+        await s.flush()
+
+        from app.payment.service import apply_payment_success
+
+        payload = {"ticket_id": ticket.id}
+        await apply_payment_success(s, payload)
+        await apply_payment_success(s, payload)
+        assert ticket.status == "processing"

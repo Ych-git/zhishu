@@ -7,7 +7,13 @@ export const adminTicketApi = {
   detail: (id: string) =>
     httpClient.get(`/admin/tickets/${id}`),
 
-  manualDispatch: (id: string, data: { engineer_id: string }) =>
+  manualDispatch: (id: string, data: {
+    engineer_id: string
+    service_fee?: number
+    repair_fee?: number
+    parts_fee?: number
+    remark?: string
+  }) =>
     httpClient.put(`/admin/tickets/${id}/manual-dispatch`, data),
 
   close: (id: string, reason: string) =>

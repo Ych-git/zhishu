@@ -33,11 +33,19 @@ async def create_ticket(
 async def list_my_tickets(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
+    status: str | None = Query(None),
+    search: str | None = Query(None, max_length=200),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
     svc = TicketService(db)
-    rows, total = await svc.get_client_tickets(current_user.id, page, size)
+    rows, total = await svc.get_client_tickets(
+        current_user.id,
+        page,
+        size,
+        status=status,
+        search=search,
+    )
     return APIResponse.ok(data=PageResponse(total=total, page=page, size=size, rows=rows))
 
 

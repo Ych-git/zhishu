@@ -4,7 +4,7 @@ export const orderApi = {
   create: (quotation_id: string) =>
     httpClient.post('/client/orders', { quotation_id }),
 
-  myList: (params: { page?: number; size?: number; status?: string }) =>
+  myList: (params: { page?: number; size?: number; status?: string; search?: string }) =>
     httpClient.get('/client/orders', { params }),
 
   detail: (id: string) =>

@@ -19,6 +19,8 @@ from app.order.models import ServiceOrder, PaymentRecord  # noqa: F401
 from app.knowledge.models import KnowledgeCategory, KnowledgeArticle  # noqa: F401
 from app.file.models import FileAttachment  # noqa: F401
 from app.ai.models import AITask  # noqa: F401
+from app.knowledge.candidate_models import KnowledgeCandidate  # noqa: F401
+from app.outbox.models import OutboxEvent  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)

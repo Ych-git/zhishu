@@ -1,6 +1,8 @@
-"""知识库模型 — PRD 6.1 节"""
+"""知识库模型 — MySQL 是内容事实源，向量索引是可重建派生数据。"""
 
-from sqlalchemy import String, Integer, ForeignKey, Text, JSON
+from datetime import datetime
+
+from sqlalchemy import DateTime, String, Integer, ForeignKey, Text, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import BaseModel
@@ -26,6 +28,17 @@ class KnowledgeArticle(BaseModel):
     author_id: Mapped[str] = mapped_column(String(36), ForeignKey("sys_user.id"), nullable=False, comment="作者ID")
     status: Mapped[int] = mapped_column(Integer, default=0, comment="0草稿 1已发布")
     view_count: Mapped[int] = mapped_column(Integer, default=0, comment="浏览量")
+    current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    indexed_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    index_status: Mapped[str] = mapped_column(
+        String(20), default="pending", nullable=False,
+        comment="pending/indexing/indexed/failed/stale",
+    )
+    embedding_model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    index_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     category = relationship("KnowledgeCategory", foreign_keys=[category_id])
     author = relationship("User", foreign_keys=[author_id])

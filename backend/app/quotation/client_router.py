@@ -55,6 +55,7 @@ async def confirm(
             raise NotFoundException("工单", q.ticket_id)
         ticket.assignee_id = q.creator_id
         ticket.quotation_id = q.id
+        ticket.order_id = order.id
         tsvc = TicketService(db)
         if ticket.status == TS.PENDING.value:
             ticket = await tsvc.transition_status(
@@ -125,6 +126,7 @@ async def select_quotation(
 
     ticket.assignee_id = q.creator_id  # 报价创建者 = 中标的工程师
     ticket.quotation_id = q.id  # 关联主报价单，与 manual_dispatch 对齐
+    ticket.order_id = order.id
     tsvc = TicketService(db)
 
     # 兼容旧工单：还在 quoting 的先跳 quoted

@@ -110,16 +110,14 @@ onMounted(load)
 async function load() {
   loading.value = true
   try {
-    const r = await ticketApi.myList({ page: page.value, size: 20 })
-    const rows = r.data?.rows || []
-    let filtered = rows
-    if (search.value) {
-      const q = search.value.toLowerCase()
-      filtered = filtered.filter((t: TicketBrief) => t.title?.toLowerCase().includes(q))
-    }
-    if (filterStatus.value) filtered = filtered.filter((t: TicketBrief) => t.status === filterStatus.value)
-    tickets.value = filtered
-    total.value = filtered.length
+    const r = await ticketApi.myList({
+      page: page.value,
+      size: 20,
+      status: filterStatus.value || undefined,
+      search: search.value || undefined,
+    })
+    tickets.value = r.data?.rows || []
+    total.value = r.data?.total || 0
   } finally { loading.value = false }
 }
 </script>

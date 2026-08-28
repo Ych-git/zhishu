@@ -1,213 +1,275 @@
-"""
-端到端测试脚本 — 完整业务流程：报障→诊断→报价→支付→派单→处理→验收→总结
-
-运行方式（4 个终端窗口）:
-    T1: docker compose up -d mysql redis rabbitmq
-    T2: cd backend && uvicorn app.main:app --port 8000
-    T3: cd backend && python -m tasks.consumer
-    T4: cd backend && python -m seed && python tests/test_e2e_flow.py
-"""
+"""Live acceptance: ticket -> AI -> payment -> candidate review -> RAG."""
 
 import asyncio
+from datetime import datetime
+
 import httpx
-import sys
+
 
 BASE = "http://localhost:8000/api/v1"
-
-CUSTOMER = {"username": "customer1", "password": "Test123456"}
-ENGINEER = {"username": "engineer1", "password": "Test123456"}
-
-
-def ok(r, label=""):
-    if r.status_code >= 400:
-        print(f"\n❌ 失败 [{label}]: HTTP {r.status_code}")
-        print(f"   {r.text[:500]}")
-        return False
-    return True
+PASSWORD = "Test123456"
+CATEGORIES = {
+    "系统故障-数据库异常",
+    "系统故障-中间件异常",
+    "网络故障-连通性问题",
+    "硬件故障-服务器资源",
+    "操作问题-配置错误",
+    "应用故障-代码逻辑",
+}
 
 
-async def run():
-    async with httpx.AsyncClient(timeout=30) as c:
-        step = 0
+def require_ok(response: httpx.Response, step: str) -> dict:
+    if response.status_code >= 400:
+        raise AssertionError(f"{step}: HTTP {response.status_code}: {response.text[:800]}")
+    payload = response.json()
+    if payload.get("code") != 200:
+        raise AssertionError(f"{step}: {payload}")
+    return payload.get("data")
 
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 登录")
-        # ============================================================
-        r = await c.post(f"{BASE}/auth/login", json=CUSTOMER)
-        assert ok(r, "客户登录"), r.text
-        cus_token = r.json()["data"]["token"]
-        cus = {"Authorization": f"Bearer {cus_token}"}
-        cus_id = r.json()["data"]["user"]["id"]
-        print(f"   ✅ 客户: {CUSTOMER['username']}")
 
-        r = await c.post(f"{BASE}/auth/login", json=ENGINEER)
-        assert ok(r, "工程师登录"), r.text
-        eng_token = r.json()["data"]["token"]
-        eng = {"Authorization": f"Bearer {eng_token}"}
-        print(f"   ✅ 工程师: {ENGINEER['username']}")
+async def login(client: httpx.AsyncClient, username: str) -> tuple[dict, dict]:
+    data = require_ok(
+        await client.post("/auth/login", json={"username": username, "password": PASSWORD}),
+        f"登录 {username}",
+    )
+    return {"Authorization": f"Bearer {data['access_token']}"}, data["user"]
 
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 客户提交工单")
-        # ============================================================
-        r = await c.post(f"{BASE}/tickets", json={
-            "title": "Redis 连接超时故障",
-            "description": "生产环境 Redis 集群出现间歇性连接超时，报错 ConnectionTimeout，高峰时段 QPS 下降 40%",
-        }, headers=cus)
-        assert ok(r, "提交工单"), r.text
-        ticket = r.json()["data"]["ticket"] if "ticket" in r.json()["data"] else r.json()["data"]
+
+async def run() -> dict:
+    marker = f"ZHISHU-E2E-{datetime.now():%Y%m%d%H%M%S}"
+    async with httpx.AsyncClient(base_url=BASE, timeout=90) as client:
+        print("1. 登录客户、工程师和管理员")
+        customer_headers, _ = await login(client, "customer1")
+        engineer_headers, engineer = await login(client, "engineer1")
+        admin_headers, _ = await login(client, "admin1")
+
+        print("2. 客户创建工单，等待 LangGraph + DeepSeek 诊断和多方派单")
+        ticket = require_ok(
+            await client.post(
+                "/tickets",
+                headers=customer_headers,
+                json={
+                    "title": f"{marker} Redis TLS 证书轮换后连接失败",
+                    "description": (
+                        f"验收标记 {marker}。生产 Redis 开启 TLS 后客户端持续报 "
+                        "CERTIFICATE_VERIFY_FAILED，根因是客户端仍加载旧 CA 证书。"
+                    ),
+                },
+            ),
+            "创建工单",
+        )
         ticket_id = ticket["id"]
-        print(f"   ✅ 工单: {ticket_id[:8]}... 状态={ticket['status']}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 等待 AI 故障诊断 (MQ)")
-        # ============================================================
-        for i in range(12):
+        for _ in range(45):
             await asyncio.sleep(2)
-            r = await c.get(f"{BASE}/engineer/tickets/{ticket_id}", headers=eng)
-            t = r.json()["data"]
-            if t.get("category"):
-                print(f"   ✅ 分类={t['category']} 优先级={t['priority']}")
+            ticket = require_ok(
+                await client.get(f"/tickets/{ticket_id}", headers=customer_headers),
+                "等待 AI 诊断",
+            )
+            if ticket.get("ai_analysis") and ticket["status"] in {"quoting", "manual_dispatch"}:
                 break
         else:
-            print("   ⚠️ AI 诊断未完成，继续...")
+            raise AssertionError("AI 诊断或派单在 90 秒内未完成")
+        if ticket.get("ai_analysis", {}).get("degraded"):
+            raise AssertionError(f"AI 诊断发生降级: {ticket['ai_analysis']}")
+        if ticket.get("category") not in CATEGORIES:
+            raise AssertionError(f"AI 分类越界: {ticket.get('category')}")
+        if ticket["status"] != "quoting":
+            raise AssertionError(f"预期自动派单进入 quoting，实际为 {ticket['status']}")
+        print(f"   工单 {ticket_id}，分类={ticket['category']}，优先级={ticket['priority']}")
 
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 工程师创建报价")
-        # ============================================================
-        r = await c.post(f"{BASE}/engineer/quotations", json={
+        print("3. 工程师按派单报价，客户选择报价并生成订单")
+        dispatches = require_ok(
+            await client.get("/engineer/dispatches", headers=engineer_headers),
+            "查询工程师派单",
+        )
+        dispatch = next(
+            (item for item in dispatches if item["ticket_id"] == ticket_id and item["status"] == "pending"),
+            None,
+        )
+        if not dispatch:
+            raise AssertionError("engineer1 未收到该工单的待报价派单")
+        quotation = require_ok(
+            await client.post(
+                "/engineer/quotations",
+                headers=engineer_headers,
+                json={
+                    "ticket_id": ticket_id,
+                    "dispatch_id": dispatch["dispatch_id"],
+                    "service_fee": 30000,
+                    "repair_fee": 50000,
+                    "parts_fee": 20000,
+                    "remark": f"{marker} 更新 CA 信任链并滚动重启客户端",
+                },
+            ),
+            "工程师报价",
+        )
+        selection = require_ok(
+            await client.post(
+                f"/client/quotations/{quotation['id']}/select",
+                headers=customer_headers,
+            ),
+            "客户选择报价",
+        )
+        order_id = selection["order"]["id"]
+
+        print("4. Mock 支付，等待 Celery 绑定工程师并推进到处理中")
+        require_ok(
+            await client.post(
+                f"/payment/create/{order_id}",
+                headers=customer_headers,
+                json={"channel": "wechat"},
+            ),
+            "创建支付",
+        )
+        for _ in range(30):
+            await asyncio.sleep(2)
+            ticket = require_ok(
+                await client.get(f"/tickets/{ticket_id}", headers=customer_headers),
+                "等待支付成功事件",
+            )
+            if ticket["status"] == "processing" and ticket.get("assignee_id") == engineer["id"]:
+                break
+        else:
+            raise AssertionError(f"支付后工单未进入 processing: {ticket}")
+
+        print("5. 工程师记录处理过程并提交正式报告，客户验收完成")
+        require_ok(
+            await client.put(
+                f"/engineer/tickets/{ticket_id}/process",
+                headers=engineer_headers,
+                json={
+                    "content": (
+                        f"{marker} 已替换客户端 CA bundle，校验证书链和 SNI，"
+                        "滚动重启后 TLS 连接恢复。"
+                    )
+                },
+            ),
+            "提交处理日志",
+        )
+        require_ok(
+            await client.put(
+                f"/engineer/tickets/{ticket_id}/report",
+                headers=engineer_headers,
+                json={
+                    "content": (
+                        f"{marker} 根因：Redis TLS 证书轮换后客户端仍使用旧 CA。"
+                        "解决：更新 CA bundle，校验证书链与 SNI，滚动重启并验证连接。"
+                    ),
+                    "action": "submit",
+                },
+            ),
+            "提交处理报告",
+        )
+        ticket = require_ok(
+            await client.post(
+                f"/tickets/{ticket_id}/confirm",
+                headers=customer_headers,
+                json={"score": 5, "comment": f"{marker} 验收通过"},
+            ),
+            "客户确认完成",
+        )
+        if ticket["status"] != "completed":
+            raise AssertionError(f"工单终态错误: {ticket['status']}")
+        order = require_ok(
+            await client.get(f"/client/orders/{order_id}", headers=customer_headers),
+            "查询完结订单",
+        )
+        if order["status"] != "completed":
+            raise AssertionError(f"工单完成后订单状态错误: {order['status']}")
+
+        print("6. 等待 AI 总结生成待审核知识候选")
+        candidate = None
+        for _ in range(60):
+            await asyncio.sleep(2)
+            page = require_ok(
+                await client.get(
+                    "/admin/knowledge-candidates",
+                    headers=admin_headers,
+                    params={"page": 1, "size": 100},
+                ),
+                "查询知识候选",
+            )
+            candidate = next(
+                (item for item in page["rows"] if item["source_ticket_id"] == ticket_id),
+                None,
+            )
+            if candidate:
+                break
+        if not candidate:
+            raise AssertionError("AI 总结在 120 秒内未生成知识候选")
+
+        print("7. 管理员编辑并批准候选，等待 Celery 写入 Chroma")
+        article = require_ok(
+            await client.post(
+                f"/admin/knowledge-candidates/{candidate['id']}/approve",
+                headers=admin_headers,
+                json={
+                    "proposal_type": "create",
+                    "title": f"{marker} Redis TLS 证书轮换故障处理",
+                    "content": (
+                        f"验收标记 {marker}。现象：Redis TLS 握手报 CERTIFICATE_VERIFY_FAILED。"
+                        "根因：证书轮换后客户端仍加载旧 CA。处理：更新 CA bundle，"
+                        "校验证书链与 SNI，滚动重启客户端并验证连接。"
+                    ),
+                    "tags": ["Redis", "TLS", "证书轮换", marker],
+                    "review_note": "端到端验收批准",
+                },
+            ),
+            "批准知识候选",
+        )
+        article_id = article["id"]
+        for _ in range(30):
+            await asyncio.sleep(2)
+            article = require_ok(await client.get(f"/knowledge/{article_id}"), "等待向量索引")
+            if article["index_status"] == "indexed":
+                break
+            if article["index_status"] == "failed":
+                raise AssertionError(f"向量索引失败: {article.get('index_error')}")
+        else:
+            raise AssertionError(f"向量索引超时: {article['index_status']}")
+
+        print("8. 通过 LangGraph RAG 查询，验证答案引用刚批准的文章")
+        answer = require_ok(
+            await client.post(
+                "/ai/rag/query",
+                headers=customer_headers,
+                json={
+                    "query": f"{marker} 出现 CERTIFICATE_VERIFY_FAILED 应该如何处理？",
+                    "ticket_id": ticket_id,
+                },
+            ),
+            "RAG 查询",
+        )
+        reference_ids = {item.get("id") for item in answer.get("references", [])}
+        if article_id not in reference_ids:
+            raise AssertionError(f"RAG 未引用验收文章: {answer.get('references')}")
+
+        require_ok(
+            await client.delete(
+                f"/admin/knowledge/{article_id}",
+                headers=admin_headers,
+            ),
+            "清理 E2E 知识文章",
+        )
+
+        result = {
+            "marker": marker,
             "ticket_id": ticket_id,
-            "service_fee": 30000,
-            "repair_fee": 50000,
-            "parts_fee": 20000,
-            "remark": "更换 Redis 连接池配置，升级客户端版本",
-        }, headers=eng)
-        assert ok(r, "创建报价"), r.text
-        quotation = r.json()["data"]
-        quotation_id = quotation["id"]
-        total = quotation["total_amount"]
-        print(f"   ✅ 报价: {quotation_id[:8]}... 合计={total/100:.2f}元")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 客户确认报价 → 自动创建订单 + 工单跳转")
-        # ============================================================
-        r = await c.post(f"{BASE}/client/quotations/{quotation_id}/confirm", headers=cus)
-        assert ok(r, "确认报价"), r.text
-        data = r.json()["data"]
-        order_id = data["order"]["id"]
-        print(f"   ✅ 订单: {order_id[:8]}... 状态={data['order']['status']}")
-
-        r = await c.get(f"{BASE}/tickets/{ticket_id}", headers=cus)
-        t_status = r.json()["data"]["status"]
-        print(f"   ✅ 工单状态: {t_status}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 发起支付 (Mock 自动回调)")
-        # ============================================================
-        r = await c.post(f"{BASE}/payment/create/{order_id}", json={
-            "channel": "wechat",
-        }, headers=cus)
-        assert ok(r, "支付"), r.text
-        print(f"   ✅ 支付完成: pay_no={r.json()['data'].get('pay_no', '?')[:16]}...")
-
-        r = await c.get(f"{BASE}/client/orders/{order_id}", headers=cus)
-        print(f"   ✅ 订单状态: {r.json()['data']['status']}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 等待自动派单 (MQ)")
-        # ============================================================
-        for i in range(12):
-            await asyncio.sleep(2)
-            r = await c.get(f"{BASE}/engineer/tickets/{ticket_id}", headers=eng)
-            t = r.json()["data"]
-            if t.get("assignee_id"):
-                print(f"   ✅ 指派: {t['assignee_id'][:8]}... 状态={t['status']}")
-                break
-        else:
-            print("   ⚠️ 自动派单未完成，继续...")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 工程师受理")
-        # ============================================================
-        r = await c.put(f"{BASE}/engineer/tickets/{ticket_id}/accept", headers=eng)
-        if ok(r, "受理"):
-            print(f"   ✅ 状态={r.json()['data']['status']}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 工程师处理 (日志 + 评论)")
-        # ============================================================
-        r = await c.put(f"{BASE}/engineer/tickets/{ticket_id}/process", json={
-            "content": "Redis maxclients 调优完成：从默认 1w 调整到 5w，增加 connection_timeout=30s"
-        }, headers=eng)
-        ok(r, "处理日志")
-        print(f"   ✅ 处理日志已提交")
-
-        r = await c.post(f"{BASE}/engineer/tickets/{ticket_id}/comments", json={
-            "content": "建议定期监控 Redis 连接数"
-        }, headers=eng)
-        ok(r, "评论")
-        print(f"   ✅ 评论已提交")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 工程师提交验收")
-        # ============================================================
-        r = await c.put(f"{BASE}/engineer/tickets/{ticket_id}/submit", json={
-            "summary": "Redis maxclients 调优完成，连接超时问题已解决"
-        }, headers=eng)
-        assert ok(r, "提交"), r.text
-        print(f"   ✅ 状态={r.json()['data']['status']}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 客户确认验收 + 评价")
-        # ============================================================
-        r = await c.post(f"{BASE}/tickets/{ticket_id}/confirm", json={
-            "score": 5, "comment": "处理很快，非常专业！"
-        }, headers=cus)
-        assert ok(r, "确认"), r.text
-        resp = r.json()["data"]
-        t_status = resp["ticket"]["status"] if "ticket" in resp else resp.get("status", "?")
-        print(f"   ✅ 状态={t_status}")
-
-        # ============================================================
-        step += 1; print(f"\n📌 {step}. 等待 AI 工单总结 (MQ)")
-        # ============================================================
-        for i in range(12):
-            await asyncio.sleep(2)
-            r = await c.get(f"{BASE}/ai/tasks", params={"type": "summary", "business_id": ticket_id}, headers=eng)
-            rows = r.json()["data"]["rows"]
-            if rows and rows[0].get("status") == 1:
-                s = rows[0].get("outputs", {})
-                lvl = s.get("similarity_level", "?") if isinstance(s, dict) else "?"
-                print(f"   ✅ 总结完成: 相似度={lvl}")
-                if isinstance(s, dict) and s.get("knowledge_draft"):
-                    print(f"   📝 知识库草稿: {s['knowledge_draft'].get('title', '?')}")
-                break
-        else:
-            print("   ⚠️ AI 总结未完成")
-
-        # ============================================================
-        # 汇总
-        # ============================================================
-        print("\n" + "=" * 60)
-        print("📊 最终状态")
-        r = await c.get(f"{BASE}/tickets/{ticket_id}", headers=cus)
-        t = r.json()["data"]
-        print(f"   工单: {t['status']} | {t.get('category','—')} | {t.get('priority','—')}")
-        r = await c.get(f"{BASE}/client/orders/{order_id}", headers=cus)
-        print(f"   订单: {r.json()['data']['status']}")
-        print("=" * 60)
-        print("\n🎉 端到端测试完成！全流程 12 步全部通过。")
-        return True
+            "ticket_status": ticket["status"],
+            "order_status": order["status"],
+            "candidate_id": candidate["id"],
+            "candidate_status": "approved",
+            "article_id": article_id,
+            "article_index_status": article["index_status"],
+            "article_cleanup": "deleted",
+            "rag_workflow": answer.get("workflow"),
+            "rag_references": answer.get("references", []),
+        }
+        print("\n验收通过")
+        for key, value in result.items():
+            print(f"{key}: {value}")
+        return result
 
 
 if __name__ == "__main__":
-    print("=" * 60)
-    print("  智枢 (Zhishu) — 端到端业务流程测试")
-    print("=" * 60)
-    print("\n⚠️  前置条件:")
-    print("  1. docker compose up -d mysql redis rabbitmq")
-    print("  2. cd backend && python -m seed")
-    print("  3. cd backend && uvicorn app.main:app --port 8000")
-    print("  4. cd backend && python -m tasks.consumer")
-    print()
-    success = asyncio.run(run())
-    sys.exit(0 if success else 1)
+    asyncio.run(run())

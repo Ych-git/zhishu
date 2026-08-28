@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>A02 管理概览 - 智枢售后服务平台</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-error-container": "#93000a",
+                      "surface-tint": "#0059c7",
+                      "on-error": "#ffffff",
+                      "primary": "#0057c2",
+                      "on-primary": "#ffffff",
+                      "surface-container-high": "#dce9ff",
+                      "error-container": "#ffdad6",
+                      "secondary": "#006a61",
+                      "on-secondary": "#ffffff",
+                      "bg-sidebar": "#0f172a",
+                      "status-success": "#22c55e",
+                      "secondary-container": "#86f2e4",
+                      "on-primary-container": "#fefcff",
+                      "outline-variant": "#c1c6d7",
+                      "inverse-on-surface": "#eaf1ff",
+                      "client-accent": "#1677ff",
+                      "outline": "#727786",
+                      "background": "#f8f9ff",
+                      "on-tertiary-fixed": "#0f0069",
+                      "surface-container": "#e5eeff",
+                      "on-secondary-fixed-variant": "#005049",
+                      "tertiary-fixed": "#e2dfff",
+                      "on-surface": "#0b1c30",
+                      "on-primary-fixed": "#001a43",
+                      "surface-container-low": "#eff4ff",
+                      "engineer-accent": "#0d9488",
+                      "primary-fixed-dim": "#afc6ff",
+                      "secondary-fixed-dim": "#6bd8cb",
+                      "surface-bright": "#f8f9ff",
+                      "on-tertiary": "#ffffff",
+                      "on-secondary-container": "#006f66",
+                      "surface": "#f8f9ff",
+                      "tertiary-container": "#645efb",
+                      "inverse-surface": "#213145",
+                      "surface-container-lowest": "#ffffff",
+                      "status-urgent": "#ef4444",
+                      "surface-variant": "#d3e4fe",
+                      "tertiary-fixed-dim": "#c3c0ff",
+                      "surface-dim": "#cbdbf5",
+                      "error": "#ba1a1a",
+                      "on-surface-variant": "#414755",
+                      "border-subtle": "#e2e8f0",
+                      "secondary-fixed": "#89f5e7",
+                      "primary-container": "#006ef2",
+                      "tertiary": "#4b41e1",
+                      "on-secondary-fixed": "#00201d",
+                      "on-primary-fixed-variant": "#004398",
+                      "admin-accent": "#334155",
+                      "primary-fixed": "#d9e2ff",
+                      "surface-container-highest": "#d3e4fe",
+                      "on-tertiary-fixed-variant": "#3323cc",
+                      "status-warning": "#f59e0b",
+                      "on-tertiary-container": "#fffbff",
+                      "inverse-primary": "#afc6ff",
+                      "on-background": "#0b1c30"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "sidebar-width": "240px",
+                      "gap-lg": "24px",
+                      "gap-xs": "8px",
+                      "gap-md": "16px",
+                      "gap-sm": "12px",
+                      "base": "4px",
+                      "toolbar-height": "64px"
+              },
+              "fontFamily": {
+                      "headline-lg": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "label-caps": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "body-base": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "body-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "headline-md": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "numeric-data": [
+                              "Inter"
+                      ],
+                      "title-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ]
+              },
+              "fontSize": {
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "14px",
+                              {
+                                      "lineHeight": "22px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-sm": [
+                              "13px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "numeric-data": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "title-sm": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-background text-on-surface font-body-base flex min-h-screen antialiased selection:bg-admin-accent selection:text-white">
+<!-- SideNavBar -->
+<nav class="bg-bg-sidebar hidden md:flex flex-col w-sidebar-width h-screen sticky left-0 top-0 border-r border-outline-variant py-gap-md px-gap-sm transition-all duration-200 ease-in-out shrink-0 z-50">
+<!-- Brand -->
+<div class="flex items-center gap-3 px-3 mb-8">
+<div class="w-8 h-8 rounded bg-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[20px]" data-icon="hub">hub</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-surface-container-lowest tracking-tight">智枢售后服务平台</span>
+<span class="font-label-caps text-[10px] text-outline-variant uppercase tracking-wider">专业·现代·高效</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<div class="flex flex-col gap-1 flex-1">
+<!-- Active: 总览 -->
+<a class="flex items-center gap-3 px-3 py-2 bg-primary text-on-primary font-bold rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span class="font-title-sm text-title-sm">总览</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="assignment">assignment</span>
+<span class="font-body-base text-body-base">工作台</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="request_quote">request_quote</span>
+<span class="font-body-base text-body-base">待报价</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="engineering">engineering</span>
+<span class="font-body-base text-body-base">工单管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="receipt_long">receipt_long</span>
+<span class="font-body-base text-body-base">订单管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span class="font-body-base text-body-base">用户管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="menu_book">menu_book</span>
+<span class="font-body-base text-body-base">知识库</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings_applications">settings_applications</span>
+<span class="font-body-base text-body-base">运行中心</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="payments">payments</span>
+<span class="font-body-base text-body-base">我的报价</span>
+</a>
+</div>
+<div class="mt-auto border-t border-outline-variant/30 pt-4">
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 rounded-lg transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span>
+<span class="font-body-base text-body-base">个人中心</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest h-toolbar-height w-full sticky top-0 z-40 border-b border-border-subtle flex justify-between items-center px-gap-lg shrink-0">
+<!-- Left: Breadcrumb/Context -->
+<div class="flex items-center gap-2">
+<h1 class="font-headline-md text-headline-md text-on-surface">管理概览</h1>
+<span class="px-2 py-0.5 rounded-full bg-admin-accent/10 text-admin-accent font-label-caps text-[10px] border border-admin-accent/20">ADMIN VIEW</span>
+</div>
+<!-- Right: Actions & Profile -->
+<div class="flex items-center gap-4">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="search">search</span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-primary transition-colors relative">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-status-urgent border border-surface-container-lowest"></span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+<div class="w-px h-6 bg-border-subtle mx-1"></div>
+<button class="flex items-center gap-2 hover:opacity-80 transition-opacity">
+<img alt="用户头像" class="w-8 h-8 rounded-full object-cover border border-border-subtle" data-alt="A small, professional headshot photo of an administrator with a neutral expression, clean lighting, white background, modern corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQVt09Sq481WqNlnNFWbxEu8pOT6tEkNSH9bBJvNqP9A0qjleKp-Ao3r9vq8BBUO_oxQARJHvGQXdwfj3z3ptzEKCpNlyD2lbNq3KFIIW2wa-cvvLEQsNP6ABSWGxDBwUH2LS3G9XUNnonrbQqNGcPSrE5IC8-gTypIFy_ClYbUV9jULAjXwqPhaYMZVuMkRtPGevXagP_DXpgguxSZSRRbVd3Pdvoq7TF8t4suyjYaH5bHeFMV2z-"/>
+</button>
+</div>
+</header>
+<!-- Canvas -->
+<div class="p-gap-lg flex-1 overflow-auto bg-background">
+<div class="max-w-7xl mx-auto space-y-gap-lg">
+<!-- BENTO GRID: Pending Items (High Priority) -->
+<section>
+<h2 class="font-title-sm text-title-sm text-on-surface mb-gap-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-admin-accent" data-icon="warning_amber">warning_amber</span>
+                        待处理事项
+                    </h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gap-md">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex flex-col justify-between hover:border-admin-accent/50 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">待人工派单</span>
+<div class="w-8 h-8 rounded-full bg-surface-variant text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="person_add">person_add</span>
+</div>
+</div>
+<div class="flex items-end justify-between">
+<span class="font-numeric-data text-[32px] font-bold text-on-surface leading-none">12</span>
+<span class="font-body-sm text-body-sm text-status-urgent flex items-center"><span class="material-symbols-outlined text-[14px]" data-icon="trending_up">trending_up</span>+2</span>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex flex-col justify-between hover:border-status-urgent/50 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">处理中异常</span>
+<div class="w-8 h-8 rounded-full bg-error-container text-error flex items-center justify-center group-hover:bg-error group-hover:text-on-error transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="error">error</span>
+</div>
+</div>
+<div class="flex items-end justify-between">
+<span class="font-numeric-data text-[32px] font-bold text-error leading-none">5</span>
+<span class="font-body-sm text-body-sm text-outline-variant flex items-center">需要介入</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex flex-col justify-between hover:border-admin-accent/50 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">知识审核</span>
+<div class="w-8 h-8 rounded-full bg-surface-variant text-admin-accent flex items-center justify-center group-hover:bg-admin-accent group-hover:text-white transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="fact_check">fact_check</span>
+</div>
+</div>
+<div class="flex items-end justify-between">
+<span class="font-numeric-data text-[32px] font-bold text-on-surface leading-none">28</span>
+<span class="font-body-sm text-body-sm text-status-success flex items-center"><span class="material-symbols-outlined text-[14px]" data-icon="check_circle">check_circle</span>正常排队</span>
+</div>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex flex-col justify-between hover:border-admin-accent/50 transition-colors cursor-pointer group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">失败异步任务</span>
+<div class="w-8 h-8 rounded-full bg-surface-variant text-admin-accent flex items-center justify-center group-hover:bg-admin-accent group-hover:text-white transition-colors">
+<span class="material-symbols-outlined text-[16px]" data-icon="schedule">schedule</span>
+</div>
+</div>
+<div class="flex items-end justify-between">
+<span class="font-numeric-data text-[32px] font-bold text-on-surface leading-none">0</span>
+<span class="font-body-sm text-body-sm text-outline-variant flex items-center">系统运行良好</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Complex Section: Charts & Audit Logs -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-gap-md">
+<!-- Left: Charts Column (Col span 2) -->
+<div class="lg:col-span-2 space-y-gap-md flex flex-col">
+<!-- 30-day Trend (Line Chart visual placeholder) -->
+<section class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex-1 min-h-[300px] flex flex-col">
+<div class="flex justify-between items-center mb-4">
+<h2 class="font-title-sm text-title-sm text-on-surface">工单趋势 (30天)</h2>
+<div class="flex gap-2">
+<button class="px-3 py-1 text-xs font-medium rounded-full bg-surface-variant text-primary border border-transparent">本月</button>
+<button class="px-3 py-1 text-xs font-medium rounded-full bg-transparent text-on-surface-variant border border-border-subtle hover:bg-surface-variant/50">上月</button>
+</div>
+</div>
+<div class="flex-1 relative w-full h-full bg-background rounded-lg border border-border-subtle/50 overflow-hidden flex items-end justify-between px-4 pb-0 pt-8" style="background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 20px 20px;">
+<!-- Simplified CSS Bar/Line representation -->
+<div class="w-[8%] bg-admin-accent/20 h-[30%] rounded-t-sm hover:bg-admin-accent/40 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">45</div></div>
+<div class="w-[8%] bg-admin-accent/30 h-[45%] rounded-t-sm hover:bg-admin-accent/50 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">62</div></div>
+<div class="w-[8%] bg-admin-accent/40 h-[60%] rounded-t-sm hover:bg-admin-accent/60 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">88</div></div>
+<div class="w-[8%] bg-admin-accent/50 h-[55%] rounded-t-sm hover:bg-admin-accent/70 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">75</div></div>
+<div class="w-[8%] bg-admin-accent/60 h-[80%] rounded-t-sm hover:bg-admin-accent/80 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">110</div></div>
+<div class="w-[8%] bg-primary/70 h-[95%] rounded-t-sm hover:bg-primary/90 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">134</div></div>
+<div class="w-[8%] bg-admin-accent/40 h-[65%] rounded-t-sm hover:bg-admin-accent/60 transition-colors relative group"><div class="absolute -top-6 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity">92</div></div>
+<!-- Connecting Line (SVG representation) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveaspectratio="none" viewbox="0 0 100 100">
+<polyline class="text-primary opacity-50" fill="none" points="6,70 20,55 34,40 48,45 62,20 76,5 90,35" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></polyline>
+<circle class="text-primary" cx="6" cy="70" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="20" cy="55" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="34" cy="40" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="48" cy="45" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="62" cy="20" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="76" cy="5" fill="currentColor" r="1.5"></circle>
+<circle class="text-primary" cx="90" cy="35" fill="currentColor" r="1.5"></circle>
+</svg>
+</div>
+</section>
+<!-- Status Distribution & Quick Metrics -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-gap-md">
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex items-center">
+<div class="w-24 h-24 rounded-full border-8 border-surface-variant relative mr-6 flex-shrink-0" style="border-top-color: #0057c2; border-right-color: #0057c2; border-bottom-color: #89f5e7; transform: rotate(45deg);">
+<div class="absolute inset-0 flex items-center justify-center bg-surface-container-lowest rounded-full m-1" style="transform: rotate(-45deg);">
+<span class="font-numeric-data font-bold text-sm">100%</span>
+</div>
+</div>
+<div class="flex flex-col gap-2 w-full">
+<h3 class="font-title-sm text-sm mb-1">状态分布</h3>
+<div class="flex items-center justify-between text-xs">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span>处理中</span>
+<span class="font-numeric-data">45%</span>
+</div>
+<div class="flex items-center justify-between text-xs">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-secondary-fixed"></span>已完成</span>
+<span class="font-numeric-data">35%</span>
+</div>
+<div class="flex items-center justify-between text-xs">
+<span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-outline-variant"></span>待受理</span>
+<span class="font-numeric-data">20%</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-md flex flex-col justify-center">
+<h3 class="font-title-sm text-sm mb-3">SLA 达标率 (全局)</h3>
+<div class="flex items-end gap-2 mb-2">
+<span class="font-numeric-data text-[36px] font-bold text-status-success leading-none">98.2%</span>
+<span class="text-xs text-status-success flex items-center pb-1"><span class="material-symbols-outlined text-[14px]" data-icon="arrow_upward">arrow_upward</span> 0.5%</span>
+</div>
+<div class="w-full h-1.5 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-status-success w-[98.2%]"></div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right: Audit Logs (Col span 1) -->
+<div class="lg:col-span-1">
+<section class="bg-surface-container-lowest border border-border-subtle rounded-xl flex flex-col h-full overflow-hidden">
+<div class="p-4 border-b border-border-subtle flex justify-between items-center bg-surface-container-lowest sticky top-0">
+<h2 class="font-title-sm text-title-sm text-on-surface">最近审计操作</h2>
+<button class="text-primary hover:text-primary-fixed-variant text-sm font-medium transition-colors">查看全部</button>
+</div>
+<div class="flex-1 overflow-y-auto p-0">
+<ul class="divide-y divide-border-subtle">
+<!-- Log Item 1 -->
+<li class="p-4 hover:bg-surface-variant/20 transition-colors">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-admin-accent/10 text-admin-accent flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="gavel">gavel</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-sm text-on-surface mb-0.5"><span class="font-medium">系统管理员 (admin)</span> 强制关闭了工单 <a class="text-primary hover:underline" href="#">#WO-2023-1104</a></p>
+<div class="flex items-center gap-2 text-xs text-outline">
+<span class="font-numeric-data">10:42 AM</span>
+<span>•</span>
+<span>IP: 192.168.1.104</span>
+</div>
+</div>
+</div>
+</li>
+<!-- Log Item 2 -->
+<li class="p-4 hover:bg-surface-variant/20 transition-colors">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed/30 text-secondary-fixed-dim flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="manage_accounts">manage_accounts</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-sm text-on-surface mb-0.5"><span class="font-medium">系统管理员 (admin)</span> 修改了 <span class="font-medium">李工程师</span> 的角色权限</p>
+<div class="flex items-center gap-2 text-xs text-outline">
+<span class="font-numeric-data">09:15 AM</span>
+<span>•</span>
+<span>授权管理</span>
+</div>
+</div>
+</div>
+</li>
+<!-- Log Item 3 -->
+<li class="p-4 hover:bg-surface-variant/20 transition-colors">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="rule">rule</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-sm text-on-surface mb-0.5"><span class="font-medium">系统 (System)</span> 自动分配了 15 个待处理工单</p>
+<div class="flex items-center gap-2 text-xs text-outline">
+<span class="font-numeric-data">08:00 AM</span>
+<span>•</span>
+<span>自动调度器</span>
+</div>
+</div>
+</div>
+</li>
+<!-- Log Item 4 -->
+<li class="p-4 hover:bg-surface-variant/20 transition-colors">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-status-warning/10 text-status-warning flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="library_books">library_books</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-sm text-on-surface mb-0.5"><span class="font-medium">张主管 (zhang_m)</span> 拒绝了知识库词条 <a class="text-primary hover:underline" href="#">#KB-892</a> 的发布申请</p>
+<div class="flex items-center gap-2 text-xs text-outline">
+<span class="font-numeric-data">昨日 16:30</span>
+<span>•</span>
+<span>内容审核</span>
+</div>
+</div>
+</div>
+</li>
+<!-- Log Item 5 -->
+<li class="p-4 hover:bg-surface-variant/20 transition-colors">
+<div class="flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-admin-accent/10 text-admin-accent flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" data-icon="settings">settings</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-body-sm text-sm text-on-surface mb-0.5"><span class="font-medium">系统管理员 (admin)</span> 更新了全局 SLA 超时阈值参数</p>
+<div class="flex items-center gap-2 text-xs text-outline">
+<span class="font-numeric-data">昨日 14:05</span>
+<span>•</span>
+<span>系统配置</span>
+</div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

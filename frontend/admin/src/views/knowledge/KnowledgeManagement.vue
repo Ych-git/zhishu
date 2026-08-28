@@ -20,8 +20,19 @@
           <el-table-column prop="title" label="标题" min-width="300" />
           <el-table-column label="分类" width="100"><template #default="{row}">{{ row.category_name || '—' }}</template></el-table-column>
           <el-table-column prop="view_count" label="浏览" width="80" />
-          <el-table-column label="状态" width="90">
+          <el-table-column label="发布状态" width="100">
             <template #default="{row}"><el-tag :type="row.status===1?'success':''" size="small">{{ row.status===1?'已发布':'草稿' }}</el-tag></template>
+          </el-table-column>
+          <el-table-column label="向量索引" min-width="190">
+            <template #default="{row}">
+              <div class="index-state">
+                <el-tag size="small" :type="indexTagType(row.index_status)">{{ indexLabel(row.index_status) }}</el-tag>
+                <span v-if="row.indexed_version !== null && row.indexed_version !== undefined">v{{ row.indexed_version }}/v{{ row.current_version || 1 }}</span>
+                <el-tooltip v-if="row.index_error" :content="row.index_error" placement="top">
+                  <span class="index-error">{{ row.index_error }}</span>
+                </el-tooltip>
+              </div>
+            </template>
           </el-table-column>
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{row}">
@@ -79,6 +90,9 @@ const form = reactive({ title: '', content: '', category_id: '' })
 const search = ref('')
 const filterStatus = ref<number | null>(null)
 
+const indexLabel = (status?: string) => ({ pending: '待索引', queued: '排队中', processing: '索引中', indexed: '已同步', failed: '失败' }[status || 'pending'] || status || '待索引')
+const indexTagType = (status?: string) => status === 'indexed' ? 'success' : status === 'failed' ? 'danger' : status === 'processing' ? 'warning' : 'info'
+
 onMounted(loadAll)
 
 function onSearch() { loadAll() }
@@ -134,4 +148,6 @@ async function doDelete(id: string) {
 
 <style scoped>
 .knowledge-mgmt-page { max-width: 1300px; margin: 0 auto; }
+.index-state { display:flex; align-items:center; gap:8px; min-width:0; color:var(--text-secondary); font-size:12px; }
+.index-error { max-width:90px; overflow:hidden; color:var(--color-danger); text-overflow:ellipsis; white-space:nowrap; cursor:help; }
 </style>

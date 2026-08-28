@@ -20,6 +20,14 @@ GENERAL_ALLOWED_TYPES = IMAGE_TYPES | {
     "application/pdf",
 }
 MAX_SIZE = 10 * 1024 * 1024  # 10MB（故障截图）
+SAFE_EXTENSIONS = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+    "text/plain": ".txt",
+    "application/pdf": ".pdf",
+}
 
 
 class FileService:
@@ -39,8 +47,8 @@ class FileService:
             raise BusinessException(f"文件内容与声明的类型不符: {content_type}")
 
         # 保存到本地
-        ext = filename.rsplit(".", 1)[-1] if "." in filename else "bin"
-        oss_key = f"{datetime.now().strftime('%Y/%m/%d')}/{uuid.uuid4().hex}.{ext}"
+        ext = SAFE_EXTENSIONS[content_type]
+        oss_key = f"{datetime.now().strftime('%Y/%m/%d')}/{uuid.uuid4().hex}{ext}"
         full_path = os.path.join(settings.UPLOAD_DIR_ABS, oss_key)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
         with open(full_path, "wb") as f:
@@ -79,6 +87,12 @@ class FileService:
             os.remove(full_path)
         await self.db.delete(f)
         await self.db.flush()
+
+    @staticmethod
+    def can_access(file: FileAttachment, current_user, ticket=None) -> bool:
+        if current_user.role == "admin" or file.uploader_id == current_user.id:
+            return True
+        return bool(ticket and current_user.id in {ticket.creator_id, ticket.assignee_id})
 
     @staticmethod
     def _verify_magic_bytes(data: bytes, declared_type: str) -> bool:

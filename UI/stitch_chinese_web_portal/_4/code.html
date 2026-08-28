@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>登录 - 智枢售后服务平台</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "inverse-on-surface": "#eaf1ff",
+                      "surface-container-lowest": "#ffffff",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "tertiary-container": "#645efb",
+                      "on-primary": "#ffffff",
+                      "on-surface": "#0b1c30",
+                      "primary-fixed-dim": "#afc6ff",
+                      "on-primary-fixed": "#001a43",
+                      "secondary-container": "#86f2e4",
+                      "surface-container-high": "#dce9ff",
+                      "on-tertiary-container": "#fffbff",
+                      "on-secondary": "#ffffff",
+                      "secondary": "#006a61",
+                      "on-secondary-fixed": "#00201d",
+                      "surface-variant": "#d3e4fe",
+                      "surface-bright": "#f8f9ff",
+                      "on-secondary-fixed-variant": "#005049",
+                      "status-urgent": "#ef4444",
+                      "on-error-container": "#93000a",
+                      "error-container": "#ffdad6",
+                      "surface-container-highest": "#d3e4fe",
+                      "secondary-fixed-dim": "#6bd8cb",
+                      "on-surface-variant": "#414755",
+                      "surface-dim": "#cbdbf5",
+                      "bg-sidebar": "#0f172a",
+                      "on-tertiary-fixed-variant": "#3323cc",
+                      "surface-container-low": "#eff4ff",
+                      "surface-tint": "#0059c7",
+                      "error": "#ba1a1a",
+                      "on-background": "#0b1c30",
+                      "on-primary-fixed-variant": "#004398",
+                      "on-tertiary-fixed": "#0f0069",
+                      "background": "#f8f9ff",
+                      "tertiary-fixed-dim": "#c3c0ff",
+                      "inverse-primary": "#afc6ff",
+                      "tertiary": "#4b41e1",
+                      "primary-fixed": "#d9e2ff",
+                      "secondary-fixed": "#89f5e7",
+                      "surface-container": "#e5eeff",
+                      "outline": "#727786",
+                      "status-warning": "#f59e0b",
+                      "inverse-surface": "#213145",
+                      "primary": "#0057c2",
+                      "admin-accent": "#334155",
+                      "border-subtle": "#e2e8f0",
+                      "primary-container": "#006ef2",
+                      "on-secondary-container": "#006f66",
+                      "status-success": "#22c55e",
+                      "engineer-accent": "#0d9488",
+                      "outline-variant": "#c1c6d7",
+                      "on-primary-container": "#fefcff",
+                      "client-accent": "#1677ff",
+                      "tertiary-fixed": "#e2dfff",
+                      "surface": "#f8f9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "gap-md": "16px",
+                      "sidebar-width": "240px",
+                      "base": "4px",
+                      "gap-xs": "8px",
+                      "toolbar-height": "64px",
+                      "gap-sm": "12px",
+                      "gap-lg": "24px"
+              },
+              "fontFamily": {
+                      "body-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "label-caps": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "body-base": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "numeric-data": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "headline-md": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "title-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ]
+              },
+              "fontSize": {
+                      "body-sm": [
+                              "13px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "14px",
+                              {
+                                      "lineHeight": "22px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "numeric-data": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "title-sm": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+</head>
+<body class="bg-background min-h-screen flex items-center justify-center font-body-base text-body-base text-on-background relative overflow-hidden">
+<div class="absolute inset-0 z-0">
+<img class="w-full h-full object-cover opacity-60" data-alt="A subtle, highly professional corporate background featuring abstract geometric network lines connecting nodes in a clean, high-key lighting environment. The color palette is dominated by pure whites and soft icy blues (#eaf1ff), embodying a modern, quiet, and highly efficient digital ecosystem. Shallow depth of field blurs the distant connections, focusing on a clean aesthetic suitable for an enterprise login screen." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCaXkqcR-IKt3sR6xOIuvD-BonQSi7cb8oo8JHOX5Y9lgXtpEiZQmA2eMKSmexMsNXJsRvNUT_p5liLDRdaVpAND88k8M7usDyj4NxWvI5q2YAFFLHsd7Ij2EAMJyOM9HY7GYCnW6_-nCsd70mmPgb6BVNJqhmYNKkhwxeeg3eP_90XbyCuy3NVy8EC2FXqdo39fBANHSpKtGOxu6wHtgwcQAggDZtTyKUhnXouVVwa2z7IJRcTQ3JP"/>
+</div>
+<main class="w-full max-w-md z-10 p-gap-md">
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-8 shadow-[0px_4px_20px_rgba(0,0,0,0.08)]">
+<div class="text-center mb-8">
+<div class="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-primary-container text-on-primary-container mb-4">
+<span class="material-symbols-outlined" style="font-size: 28px;">settings_applications</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">智枢售后服务平台</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">专业 · 现代 · 高效</p>
+</div>
+<div class="flex border-b border-border-subtle mb-6">
+<button class="flex-1 pb-3 font-title-sm text-title-sm text-primary border-b-2 border-primary transition-colors focus:outline-none" id="tab-password" onclick="switchTab('password')">密码登录</button>
+<button class="flex-1 pb-3 font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors focus:outline-none" id="tab-sms" onclick="switchTab('sms')">短信登录</button>
+</div>
+<form id="login-form">
+<div class="space-y-4">
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-1" for="phone">手机号</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant">smartphone</span>
+<input class="w-full pl-10 pr-3 py-2 border border-outline-variant rounded bg-surface-container-lowest focus:border-client-accent focus:ring-1 focus:ring-client-accent outline-none transition-all placeholder:text-outline-variant font-body-base text-body-base text-on-surface" id="phone" placeholder="请输入手机号" type="tel"/>
+</div>
+</div>
+<div id="password-field">
+<div class="flex justify-between mb-1">
+<label class="block font-label-caps text-label-caps text-on-surface-variant" for="password">密码</label>
+<a class="font-body-sm text-body-sm text-primary hover:underline" href="#">忘记密码?</a>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant">lock</span>
+<input class="w-full pl-10 pr-10 py-2 border border-outline-variant rounded bg-surface-container-lowest focus:border-client-accent focus:ring-1 focus:ring-client-accent outline-none transition-all placeholder:text-outline-variant font-body-base text-body-base text-on-surface" id="password" placeholder="请输入密码" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant hover:text-on-surface-variant focus:outline-none" onclick="togglePassword()" type="button">
+<span class="material-symbols-outlined" id="toggle-pwd-icon">visibility_off</span>
+</button>
+</div>
+</div>
+<div class="hidden" id="sms-field">
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-1" for="code">验证码</label>
+<div class="flex gap-2">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant">mail</span>
+<input class="w-full pl-10 pr-3 py-2 border border-outline-variant rounded bg-surface-container-lowest focus:border-client-accent focus:ring-1 focus:ring-client-accent outline-none transition-all placeholder:text-outline-variant font-body-base text-body-base text-on-surface" id="code" placeholder="请输入验证码" type="text"/>
+</div>
+<button class="px-4 py-2 border border-outline-variant rounded font-body-base text-body-base text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors whitespace-nowrap focus:outline-none" type="button">获取验证码</button>
+</div>
+</div>
+</div>
+<div class="mt-8">
+<button class="w-full bg-primary hover:bg-primary-container text-on-primary font-title-sm text-title-sm py-2 px-4 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary" type="submit">
+                        登录
+                    </button>
+</div>
+<div class="mt-6 text-center">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                        还没有账号？ <a class="text-primary hover:underline font-title-sm text-title-sm ml-1" href="#">立即注册</a>
+</p>
+</div>
+</form>
+</div>
+<div class="mt-8 text-center">
+<p class="font-body-sm text-body-sm text-outline">© 2024 智枢系统保留所有权利</p>
+</div>
+</main>
+<script>
+        function switchTab(tab) {
+            const tabPassword = document.getElementById('tab-password');
+            const tabSms = document.getElementById('tab-sms');
+            const passwordField = document.getElementById('password-field');
+            const smsField = document.getElementById('sms-field');
+
+            if (tab === 'password') {
+                tabPassword.className = "flex-1 pb-3 font-title-sm text-title-sm text-primary border-b-2 border-primary transition-colors focus:outline-none";
+                tabSms.className = "flex-1 pb-3 font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors focus:outline-none border-b-2 border-transparent";
+                passwordField.classList.remove('hidden');
+                smsField.classList.add('hidden');
+            } else {
+                tabSms.className = "flex-1 pb-3 font-title-sm text-title-sm text-primary border-b-2 border-primary transition-colors focus:outline-none";
+                tabPassword.className = "flex-1 pb-3 font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors focus:outline-none border-b-2 border-transparent";
+                smsField.classList.remove('hidden');
+                passwordField.classList.add('hidden');
+            }
+        }
+
+        function togglePassword() {
+            const pwdInput = document.getElementById('password');
+            const pwdIcon = document.getElementById('toggle-pwd-icon');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                pwdIcon.textContent = 'visibility';
+            } else {
+                pwdInput.type = 'password';
+                pwdIcon.textContent = 'visibility_off';
+            }
+        }
+    </script>
+</body></html>

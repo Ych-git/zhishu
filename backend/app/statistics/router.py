@@ -37,7 +37,11 @@ async def _get_cached_stats(redis: aioredis.Redis, cache_key: str) -> dict | Non
 
 async def _set_cached_stats(redis: aioredis.Redis, cache_key: str, data: dict) -> None:
     try:
-        await redis.setex(cache_key, STATS_CACHE_TTL, json.dumps(data, ensure_ascii=False, default=str))
+        await redis.set(
+            cache_key,
+            json.dumps(data, ensure_ascii=False, default=str),
+            ex=STATS_CACHE_TTL,
+        )
     except Exception as exc:
         logger.debug("Statistics cache write skipped: key=%s, error=%s", cache_key, exc)
 

@@ -18,6 +18,8 @@
             </div>
           </div>
 
+          <div class="stage-shell"><TicketStageRail :status="ticket.status" /></div>
+
           <el-descriptions :column="2" border style="margin-top:16px">
             <el-descriptions-item label="分类">{{ ticket.category || '—' }}</el-descriptions-item>
             <el-descriptions-item label="创建时间">{{ ticket.created_at?.replace('T',' ').slice(0,19) }}</el-descriptions-item>
@@ -37,34 +39,20 @@
 
           <!-- 报价 -->
           <div v-if="quotations.length" class="section">
-            <h3>服务报价</h3>
-            <el-table :data="quotations" stripe size="small">
-              <el-table-column label="服务费" width="100">
-                <template #default="{row}"><AmountDisplay :amount="row.service_fee" /></template>
-              </el-table-column>
-              <el-table-column label="维修费" width="100">
-                <template #default="{row}"><AmountDisplay :amount="row.repair_fee" /></template>
-              </el-table-column>
-              <el-table-column label="配件费" width="100">
-                <template #default="{row}"><AmountDisplay :amount="row.parts_fee" /></template>
-              </el-table-column>
-              <el-table-column label="合计" width="100">
-                <template #default="{row}"><AmountDisplay :amount="row.total_amount" show-icon /></template>
-              </el-table-column>
-              <el-table-column label="状态" width="90">
-                <template #default="{row}">
-                  <el-tag :type="row.status==='locked'?'success':row.status==='confirmed'?'':row.status==='rejected'||row.status==='expired'?'danger':'warning'" size="small">
-                    {{ {pending:'待确认',confirmed:'待支付',locked:'已锁定',rejected:'已驳回',expired:'已过期'}[row.status] || row.status }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="160">
-                <template #default="{row}">
-                  <el-button v-if="row.status==='pending' && row.quotation_type==='additional'" size="small" type="primary" @click="confirmAdditional(row)">确认支付</el-button>
-                  <el-button v-else-if="row.status==='pending'" size="small" type="primary" @click="selectQuotation(row.id)">选择此报价</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
+            <div class="section-heading"><div><h3>报价方案</h3><p>确认后将锁定所选方案并生成订单</p></div></div>
+            <div class="quotation-grid">
+              <article v-for="row in quotations" :key="row.id" class="quotation-card" :class="{ additional: row.quotation_type === 'additional', selected: ['confirmed','locked'].includes(row.status) }">
+                <div class="quotation-head">
+                  <div><el-tag v-if="row.quotation_type === 'additional'" type="info" size="small">追加报价</el-tag><strong>{{ row.quotation_type === 'additional' ? '维修追加费用' : '服务方案' }}</strong></div>
+                  <el-tag :type="row.status==='locked'?'success':row.status==='confirmed'?'':row.status==='rejected'||row.status==='expired'?'danger':'warning'" size="small">{{ quotationStatusLabels[row.status] || row.status }}</el-tag>
+                </div>
+                <div class="quotation-total"><AmountDisplay :amount="row.total_amount" show-icon /></div>
+                <dl class="fee-list"><div><dt>服务费</dt><dd><AmountDisplay :amount="row.service_fee" /></dd></div><div><dt>维修费</dt><dd><AmountDisplay :amount="row.repair_fee" /></dd></div><div><dt>配件费</dt><dd><AmountDisplay :amount="row.parts_fee" /></dd></div></dl>
+                <p v-if="row.remark" class="quotation-remark">{{ row.remark }}</p>
+                <el-button v-if="row.status==='pending' && row.quotation_type==='additional'" type="primary" class="quotation-action" @click="confirmAdditional(row)">确认追加报价</el-button>
+                <el-button v-else-if="row.status==='pending'" type="primary" class="quotation-action" @click="selectQuotation(row.id)">选择此方案</el-button>
+              </article>
+            </div>
           </div>
 
           <!-- 处理日志 -->
@@ -133,6 +121,7 @@ import PriorityTag from '@/components/business/PriorityTag.vue'
 import AIDiagnosisPanel from '@/components/business/AIDiagnosisPanel.vue'
 import AmountDisplay from '@/components/business/AmountDisplay.vue'
 import TicketTimeline from '@/components/business/TicketTimeline.vue'
+import TicketStageRail from '@/components/business/TicketStageRail.vue'
 import SkeletonCard from '@/components/business/SkeletonCard.vue'
 import httpClient from '@/api/client'
 
@@ -142,6 +131,13 @@ const fileUrl = (path: string) => `${BACKEND_BASE}${path}`
 
 const route = useRoute()
 const router = useRouter()
+const quotationStatusLabels: Record<string, string> = {
+  pending: '待确认',
+  confirmed: '待支付',
+  locked: '已锁定',
+  rejected: '已驳回',
+  expired: '已过期',
+}
 const ticketId = route.params.id as string
 
 const ticket = ref<any>(null)
@@ -238,8 +234,24 @@ async function confirmRate() {
 .ticket-title { font-size: 22px; font-weight: 700; color: #2d3436; margin: 0 0 8px; }
 .ticket-tags { display: flex; align-items: center; gap: 8px; }
 .ticket-no { font-size: 12px; color: #b0b0b0; }
+.stage-shell { margin-top: 18px; padding: 20px 14px 14px; overflow-x: auto; border: 1px solid #dbe3ee; background: #f8fafc; }
 .section { margin-top: 24px; }
 .section h3 { font-size: 16px; font-weight: 600; color: #2d3436; margin: 0 0 12px; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .stage-shell { padding: 14px 4px 10px; overflow-x: hidden; }
+}
+.section-heading h3 { margin-bottom: 2px; }.section-heading p { color: var(--text-secondary); font-size: 12px; }
+.quotation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.quotation-card { padding: 18px; border: 1px solid #dbe3ee; border-radius: 4px; background: #fff; }
+.quotation-card.selected { border-color: var(--color-primary); background: #f8fbff; }
+.quotation-card.additional { border-left: 3px solid var(--color-warning); }
+.quotation-head, .quotation-head > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quotation-head strong { font-size: 14px; }.quotation-total { margin: 18px 0 12px; font-size: 22px; color: var(--color-primary); }
+.fee-list div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #eef2f7; font-size: 12px; }
+.fee-list dt { color: var(--text-secondary); }.fee-list dd { color: var(--text-primary); }
+.quotation-remark { min-height: 34px; margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.quotation-action { width: 100%; margin-top: 14px; }
 .report-card { background: var(--bg-page, #f8f9fa); border-radius: 8px; padding: 16px; }
 .report-content { font-size: 14px; color: #2d3436; line-height: 1.8; white-space: pre-wrap; margin: 0; }
 .actions { display: flex; gap: 10px; margin-top: 24px; }
@@ -247,4 +259,5 @@ async function confirmRate() {
 .image-item { text-align: center; }
 .image-name { font-size: 12px; color: #636e72; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
 .image-time { font-size: 11px; color: #b0b0b0; }
+@media (max-width: 800px) { .quotation-grid { grid-template-columns: 1fr; } }
 </style>

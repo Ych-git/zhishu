@@ -33,7 +33,7 @@
               <el-table-column label="类型" width="80"><template #default="{row}">{{ row.quotation_type==='main'?'主报价':'追加' }}</template></el-table-column>
               <el-table-column label="金额" width="120"><template #default="{row}"><AmountDisplay :amount="row.total_amount" show-icon /></template></el-table-column>
               <el-table-column label="状态" width="90">
-                <template #default="{row}">{{ {pending:'待确认',confirmed:'待支付',locked:'已确认',rejected:'已驳回',expired:'已过期'}[row.status] || row.status }}</template>
+                <template #default="{row}">{{ quotationStatusLabels[row.status] || row.status }}</template>
               </el-table-column>
               <el-table-column prop="created_at" label="时间" width="160"><template #default="{row}">{{ row.created_at?.replace('T',' ').slice(0,16) }}</template></el-table-column>
             </el-table>
@@ -70,7 +70,7 @@
                   :type="ticket.ai_summary.similarity_level === 'high' ? 'success' : ticket.ai_summary.similarity_level === 'medium' ? 'warning' : 'info'"
                   size="small"
                 >
-                  {{ { high: '高相似度', medium: '中相似度', low: '新故障' }[ticket.ai_summary.similarity_level] || ticket.ai_summary.similarity_level }}
+                  {{ similarityLevelLabels[ticket.ai_summary.similarity_level] || ticket.ai_summary.similarity_level }}
                 </el-tag>
                 <span v-if="ticket.ai_summary.suggestion" class="ai-suggestion">{{ ticket.ai_summary.suggestion }}</span>
               </div>
@@ -211,6 +211,18 @@ const fileUrl = (path: string) => `${BACKEND_BASE}${path}`
 
 const route = useRoute()
 const router = useRouter()
+const quotationStatusLabels: Record<string, string> = {
+  pending: '待确认',
+  confirmed: '待支付',
+  locked: '已确认',
+  rejected: '已驳回',
+  expired: '已过期',
+}
+const similarityLevelLabels: Record<string, string> = {
+  high: '高相似度',
+  medium: '中相似度',
+  low: '新故障',
+}
 const ticketId = route.params.id as string
 const ticket = ref<any>(null)
 const quotations = ref<any[]>([])

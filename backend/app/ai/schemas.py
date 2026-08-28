@@ -1,13 +1,9 @@
-"""AI 工作流输入输出 Pydantic 契约模型
-
-Dify Workflow API 的输入/输出只支持基本类型（Text/Number）。
-复杂结构（列表、对象）以 JSON 字符串形式传递，
-通过 validators 自动序列化/反序列化。
-"""
+"""LangGraph AI 工作流的 Pydantic 输入输出契约。"""
 
 import json
+from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ============================================================
@@ -18,7 +14,7 @@ def _parse_json_list(v: str | list) -> list:
     """将 JSON 字符串或列表统一转为 list
 
     - 已是 list → 直接返回
-    - 空字符串 → 空列表（Dify 未返回该字段）
+    - 空字符串 → 空列表
     - JSON 字符串 → json.loads() 解析。解析失败不吞异常，让校验流程失败触发降级
     """
     if isinstance(v, list):
@@ -53,8 +49,15 @@ def _parse_json_dict(v: str | dict | None) -> dict | None:
 # ============================================================
 
 class DiagnosisOutput(BaseModel):
-    """Dify 诊断工作流输出 — 后端反序列化校验用"""
-    category: str = Field(default="", description="故障分类")
+    """故障诊断工作流输出。"""
+    category: Literal[
+        "系统故障-数据库异常",
+        "系统故障-中间件异常",
+        "网络故障-连通性问题",
+        "硬件故障-服务器资源",
+        "操作问题-配置错误",
+        "应用故障-代码逻辑",
+    ] = Field(default="系统故障-中间件异常", description="故障分类")
     priority: Literal["P1", "P2", "P3"] = Field(default="P3", description="优先级")
     possible_causes: list[str] = Field(default_factory=list, description="可能原因列表")
     suggestions: list[str] = Field(default_factory=list, description="处理建议列表")
@@ -67,7 +70,7 @@ class DiagnosisOutput(BaseModel):
 
 
 # ============================================================
-# 2. 知识库 RAG 问答（派单为后端纯规则，不经过 Dify）
+# 2. 知识库 RAG 问答
 # ============================================================
 
 class ReferenceItem(BaseModel):
@@ -78,7 +81,7 @@ class ReferenceItem(BaseModel):
 
 
 class RAGQueryOutput(BaseModel):
-    """Dify RAG 工作流输出"""
+    """RAG 问答工作流输出。"""
     query: str = ""
     solution: list[str] = Field(default_factory=list, description="分步骤解决方案")
     references: list[ReferenceItem] = Field(default_factory=list)
@@ -124,7 +127,7 @@ class KnowledgeDraft(BaseModel):
 
 
 class SummaryOutput(BaseModel):
-    """Dify 总结工作流输出"""
+    """工单总结工作流输出。"""
     similarity_score: float = Field(default=0.0, ge=0.0, le=100.0)
     similarity_level: Literal["high", "medium", "low"] = "low"
     related_article: str | None = None
@@ -165,3 +168,16 @@ class SummaryOutput(BaseModel):
             return parsed
         return None
 
+
+class AITaskDetail(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    type: str
+    business_id: str
+    inputs: dict | None
+    outputs: dict | None
+    status: int
+    error_msg: str | None
+    created_at: datetime
+    updated_at: datetime | None

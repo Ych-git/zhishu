@@ -2,8 +2,15 @@
 .claude/
 CLAUDE.md
 
-# 文档目录全部忽略
-docs/
+# 历史学习笔记忽略；当前运行文档纳入版本控制
+!docs/
+docs/*
+!docs/当前架构说明.md
+!docs/部署与升级.md
+!docs/Celery与AI故障处理.md
+!docs/前端UI需求文档.md
+!docs/简历项目描述.md
+!docs/旧版博客到升级版技术演进.md
 
 # --------------------------
 # 下面保留你原有所有规则不变
@@ -51,11 +58,11 @@ docker/rabbitmq/data/
 docker/es/data/
 docker-compose.override.yml
 
-# 环境文件（保留 .env.docker）
+# Runtime environment file; commit only the safe template.
 .env
 .env.local
 .env.*.local
-!.env.docker
+!.env.example
 
 .cursor/
 .aider*

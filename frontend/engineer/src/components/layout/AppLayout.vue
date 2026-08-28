@@ -1,10 +1,13 @@
 <template>
-  <div class="app-layout">
+  <div class="app-layout role-engineer">
     <!-- 侧边栏 -->
     <aside class="app-sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="sidebar-brand">
-        <div class="brand-icon" style="background:var(--gradient-success)"><el-icon :size="18"><Setting /></el-icon></div>
-        <span v-show="!sidebarCollapsed" class="brand-text">智枢工程师</span>
+        <div class="brand-icon"><el-icon :size="18"><Setting /></el-icon></div>
+        <div v-show="!sidebarCollapsed" class="brand-copy">
+          <span class="brand-text">智枢售后服务平台</span>
+          <span class="brand-subtitle">工程师工作台</span>
+        </div>
       </div>
 
       <nav class="sidebar-nav">
@@ -26,7 +29,7 @@
 
       <div class="sidebar-footer">
         <div class="sidebar-user" @click="router.push('/dashboard')">
-          <div class="user-avatar" style="background:var(--gradient-success)">{{ avatarText }}</div>
+          <div class="user-avatar" style="background:var(--color-primary)">{{ avatarText }}</div>
           <div v-show="!sidebarCollapsed" class="user-info">
             <div class="user-name">{{ userStore.userInfo?.realName || '工程师' }}</div>
             <div class="user-role">服务工程师</div>
@@ -53,7 +56,7 @@
         </div>
         <div class="header-right">
           <el-dropdown trigger="click" @command="handleCommand">
-            <el-avatar :size="32" style="background:var(--color-success);cursor:pointer">{{ avatarText }}</el-avatar>
+            <el-avatar :size="32" style="background:var(--color-primary);cursor:pointer">{{ avatarText }}</el-avatar>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="logout"><el-icon><SwitchButton /></el-icon> 退出登录</el-dropdown-item>
@@ -86,9 +89,17 @@ const userStore = useUserStore()
 
 const sidebarCollapsed = ref(false)
 
+interface NavItem {
+  path: string
+  label: string
+  icon: ReturnType<typeof markRaw>
+  active: boolean
+  badge?: string | number
+}
+
 const avatarText = computed(() => (userStore.userInfo?.realName || '工').charAt(0))
 
-const navItems = computed(() => {
+const navItems = computed<NavItem[]>(() => {
   const p = route.path
   return [
     { path: '/dashboard', label: '工作台', icon: markRaw(Odometer), active: p === '/dashboard' },

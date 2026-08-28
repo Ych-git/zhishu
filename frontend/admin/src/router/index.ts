@@ -14,6 +14,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/knowledge/drafts', name: 'KnowledgeDrafts', component: () => import('@/views/knowledge/DraftReview.vue'), meta: { requiresAuth: true } },
   { path: '/user/list', name: 'Users', component: () => import('@/views/user/UserManagement.vue'), meta: { requiresAuth: true } },
   { path: '/audit/list', name: 'AuditLogs', component: () => import('@/views/audit/AuditLog.vue'), meta: { requiresAuth: true } },
+  { path: '/operations', name: 'Operations', component: () => import('@/views/operations/OperationsCenter.vue'), meta: { requiresAuth: true } },
 ]
 
 const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes })

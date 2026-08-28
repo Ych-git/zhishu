@@ -23,12 +23,13 @@ router = APIRouter()
 @router.get("/client/orders", response_model=APIResponse[PageResponse[OrderBrief]])
 async def my_orders(
     status: str | None = Query(None, description="状态筛选"),
+    search: str | None = Query(None, description="订单号搜索", max_length=200),
     page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
     svc = OrderService(db)
-    rows, total = await svc.get_customer_orders(current_user.id, page, size, status=status)
+    rows, total = await svc.get_customer_orders(current_user.id, page, size, status=status, search=search)
     return APIResponse.ok(data=PageResponse(total=total, page=page, size=size, rows=rows))
 
 

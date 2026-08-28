@@ -11,7 +11,7 @@ from app.ticket.models import ServiceTicket, TicketLog, TicketComment, TicketRat
 from app.order.models import ServiceOrder, PaymentRecord
 from app.quotation.models import ServiceQuotation
 from app.ai.models import AITask  # noqa: F401 — 注册到 Base.metadata 以创建表
-from app.ai.dify_client import MockDifyClient
+from app.ai.mock_backend import MockAIBackend
 from app.auth.utils import hash_password
 from app.shared.database import get_db
 
@@ -55,10 +55,10 @@ async def _get_token(client: AsyncClient, u: str) -> str:
 # ============================================================
 
 @pytest.fixture(autouse=True)
-def _force_mock_dify():
-    """强制使用 Mock Dify 客户端，避免测试依赖外部 API（.env 可能设为 cloud）"""
+def _force_mock_ai():
+    """强制使用本地 Mock，避免测试依赖外部模型 API。"""
     import app.ai.service as ai_svc
-    ai_svc.client = MockDifyClient()
+    ai_svc.client = MockAIBackend()
 
 
 @pytest.mark.asyncio
@@ -78,9 +78,9 @@ async def test_ai_diagnosis():
 
 @pytest.mark.asyncio
 async def test_ai_diagnosis_degraded_result_can_retry(monkeypatch):
-    class FailingDifyClient:
+    class FailingAIBackend:
         async def run_diagnosis(self, title: str, description: str, attachments: list | None = None) -> dict:
-            raise RuntimeError("dify down")
+            raise RuntimeError("ai backend down")
 
     await _seed()
     import app.ai.service as ai_svc
@@ -91,14 +91,14 @@ async def test_ai_diagnosis_degraded_result_can_retry(monkeypatch):
                           headers={"Authorization": f"Bearer {ct}"})
         tid = r.json()["data"]["id"]
 
-        monkeypatch.setattr(ai_svc, "client", FailingDifyClient())
+        monkeypatch.setattr(ai_svc, "client", FailingAIBackend())
         r = await c.post("/api/v1/ai/diagnosis", json={
             "ticket_id": tid, "title": "Redis down", "description": "cannot connect"
         }, headers={"Authorization": f"Bearer {ct}"})
         assert r.status_code == 200
         assert r.json()["data"]["degraded"] is True
 
-        monkeypatch.setattr(ai_svc, "client", MockDifyClient())
+        monkeypatch.setattr(ai_svc, "client", MockAIBackend())
         r = await c.post("/api/v1/ai/diagnosis", json={
             "ticket_id": tid, "title": "Redis down", "description": "cannot connect"
         }, headers={"Authorization": f"Bearer {ct}"})
@@ -116,13 +116,13 @@ async def test_ai_diagnosis_degraded_result_can_retry(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ai_degraded_backfill_survives_later_rollback(monkeypatch):
-    class FailingDifyClient:
+    class FailingAIBackend:
         async def run_diagnosis(self, title: str, description: str, attachments: list | None = None) -> dict:
-            raise RuntimeError("dify down")
+            raise RuntimeError("ai backend down")
 
     await _seed()
     import app.ai.service as ai_svc
-    monkeypatch.setattr(ai_svc, "client", FailingDifyClient())
+    monkeypatch.setattr(ai_svc, "client", FailingAIBackend())
 
     async with _factory() as s:
         customer = (await s.execute(select(User).where(User.username == "cus1"))).scalar_one()
@@ -156,9 +156,6 @@ async def test_ai_degraded_backfill_survives_later_rollback(monkeypatch):
 async def test_dispatch_zero_load_engineer_does_not_divide_by_zero(monkeypatch):
     async def noop(*args, **kwargs):
         return None
-
-    monkeypatch.setattr("app.shared.event_publisher.publish_event", noop)
-    monkeypatch.setattr("app.shared.event_publisher.publish_delayed_event", noop)
 
     await _seed()
     async with _factory() as s:
@@ -220,6 +217,44 @@ async def test_ai_summary():
                           headers={"Authorization": f"Bearer {ct}"})
         assert r.status_code == 200
         assert "similarity_score" in r.json()["data"]
+
+
+@pytest.mark.asyncio
+async def test_ai_ticket_scope_and_task_history_permissions():
+    await _seed()
+    async with _client() as c:
+        customer_token = await _get_token(c, "cus1")
+        engineer_token = await _get_token(c, "eng1")
+        admin_token = await _get_token(c, "adm1")
+        customer_headers = {"Authorization": f"Bearer {customer_token}"}
+        engineer_headers = {"Authorization": f"Bearer {engineer_token}"}
+        admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+        created = await c.post(
+            "/api/v1/tickets",
+            json={"title": "scoped", "description": "private ticket"},
+            headers=customer_headers,
+        )
+        ticket_id = created.json()["data"]["id"]
+
+        forbidden = await c.post(
+            "/api/v1/ai/diagnosis",
+            json={"ticket_id": ticket_id, "title": "forged", "description": "forged"},
+            headers=engineer_headers,
+        )
+        assert forbidden.status_code == 403
+
+        forbidden = await c.post(
+            f"/api/v1/ai/summary/{ticket_id}",
+            json={"description": "forged"},
+            headers=engineer_headers,
+        )
+        assert forbidden.status_code == 403
+
+        assert (await c.get("/api/v1/ai/tasks", headers=customer_headers)).status_code == 403
+        history = await c.get("/api/v1/ai/tasks", headers=admin_headers)
+        assert history.status_code == 200
+        assert isinstance(history.json()["data"]["rows"], list)
 
 
 @pytest.mark.asyncio

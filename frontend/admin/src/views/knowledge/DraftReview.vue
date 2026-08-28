@@ -1,255 +1,64 @@
 <template>
-  <div class="draft-review-page">
-    <div class="page-header">
-      <div>
-        <h2>知识库草稿审核</h2>
-        <p class="subtitle">审核 AI 自动生成的工单总结草稿，通过后发布到知识库</p>
+  <div class="review-page">
+    <aside class="candidate-pane">
+      <div class="pane-header"><div><h2>知识候选审核</h2><span>{{ total }} 条待处理</span></div><el-button :icon="Refresh" circle :loading="loading" @click="loadCandidates" /></div>
+      <div class="candidate-tabs"><button class="active">待审核 ({{ total }})</button></div>
+      <div v-loading="loading" class="candidate-list">
+        <button v-for="item in candidates" :key="item.id" type="button" class="candidate-item" :class="{active:selected?.id===item.id}" @click="selectCandidate(item)">
+          <div class="candidate-meta"><el-tag size="small" :type="item.proposal_type === 'merge' ? 'warning' : 'info'">{{ proposalLabel(item.proposal_type) }}</el-tag><time>{{ formatTime(item.created_at) }}</time></div>
+          <strong>{{ item.title }}</strong><p>{{ contentPreview(item.content) }}</p><div class="candidate-foot"><span>来源工单 #{{ item.source_ticket_id.slice(0,8) }}</span><span>置信度 {{ Math.round(item.confidence * 100) }}%</span></div>
+        </button>
+        <div v-if="!candidates.length && !loading" class="candidate-empty"><el-icon><CircleCheck /></el-icon><strong>没有待审核候选</strong><span>已完成工单生成的候选会出现在这里</span></div>
       </div>
-    </div>
+      <el-pagination v-if="total > size" v-model:current-page="page" small :page-size="size" :total="total" layout="prev, pager, next" @current-change="loadCandidates" />
+    </aside>
 
-    <div class="content-card">
-      <div class="card-body" style="padding:0">
-        <el-table :data="drafts" stripe v-loading="loading" highlight-current-row @row-click="preview">
-          <el-table-column prop="title" label="标题" min-width="240">
-            <template #default="{ row }">
-              <div>
-                <span>{{ row.title }}</span>
-                <el-tag v-if="row.source_ticket_id" size="small" type="info" style="margin-left:8px">
-                  来源: #{{ row.source_ticket_id?.slice(0, 8) }}
-                </el-tag>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="标签" width="180">
-            <template #default="{ row }">
-              <template v-if="row.tags?.length">
-                <el-tag v-for="t in row.tags" :key="t" size="small" type="info" style="margin:1px">{{ t }}</el-tag>
-              </template>
-              <span v-else class="text-hint">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="内容预览" min-width="200">
-            <template #default="{ row }">
-              <span class="content-preview">{{ stripMarkdown((row.content || '').slice(0, 200)) }}...</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="创建时间" width="170">
-            <template #default="{ row }">
-              {{ row.created_at?.replace('T', ' ').slice(0, 16) }}
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="220" fixed="right">
-            <template #default="{ row }">
-              <el-button size="small" @click.stop="openEdit(row)">编辑</el-button>
-              <el-button size="small" type="success" @click.stop="doPublish(row.id)">通过</el-button>
-              <el-button size="small" type="danger" @click.stop="doReject(row.id)">驳回</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <div v-if="!drafts.length && !loading" class="empty-state">
-          <div class="empty-icon">📝</div>
-          <h3>暂无待审核草稿</h3>
-          <p>工单完成验收后，AI 会自动生成知识库草稿</p>
+    <main class="review-workspace">
+      <template v-if="selected">
+        <div class="workspace-header"><div><span>审核工作区</span><strong>{{ form.title || selected.title }}</strong></div><div><el-button type="danger" plain @click="reject">驳回</el-button><el-button type="primary" :loading="saving" @click="approve">保存并批准入库</el-button></div></div>
+        <div class="workspace-scroll">
+          <el-alert v-if="selected.confidence < .7" title="该候选置信度较低，请重点核对故障原因和处理步骤" type="warning" :closable="false" show-icon />
+          <section class="summary-box"><div class="summary-title"><el-icon><Cpu /></el-icon><strong>AI 候选摘要</strong></div><p>该内容由已完成工单自动提取。批准后才会创建或更新知识文章，并进入向量索引队列。</p><div class="summary-facts"><span>来源 #{{ selected.source_ticket_id.slice(0,8) }}</span><span>置信度 {{ Math.round(selected.confidence * 100) }}%</span><span>{{ selected.references?.length || 0 }} 条引用</span></div></section>
+          <section class="editor-panel">
+            <el-form label-position="top">
+              <div class="form-grid"><el-form-item label="入库方式"><el-radio-group v-model="form.proposal_type"><el-radio-button value="create">新建文章</el-radio-button><el-radio-button value="merge">合并文章</el-radio-button></el-radio-group></el-form-item><el-form-item v-if="form.proposal_type === 'merge'" label="目标文章"><el-select v-model="form.target_article_id" filterable placeholder="选择要更新的文章"><el-option v-for="article in articles" :key="article.id" :label="article.title" :value="article.id" /></el-select></el-form-item><el-form-item v-else label="所属分类"><el-select v-model="form.category_id" clearable placeholder="选择分类"><el-option v-for="category in categories" :key="category.id" :label="category.name" :value="category.id" /></el-select></el-form-item></div>
+              <el-form-item label="知识标题"><el-input v-model="form.title" maxlength="200" /></el-form-item>
+              <el-form-item label="标签"><el-select v-model="form.tags" multiple filterable allow-create default-first-option placeholder="输入后回车添加标签" style="width:100%" /></el-form-item>
+              <el-form-item label="正文内容（Markdown）"><div class="content-editor"><el-radio-group v-model="mode" size="small"><el-radio-button value="edit">编辑</el-radio-button><el-radio-button value="preview">预览</el-radio-button></el-radio-group><el-input v-if="mode==='edit'" v-model="form.content" type="textarea" :rows="20" /><div v-else class="markdown-preview" v-html="renderMarkdown(form.content)" /></div></el-form-item>
+            </el-form>
+          </section>
+          <section v-if="selected.references?.length" class="reference-panel"><h3>引用来源</h3><div class="reference-grid"><article v-for="(reference,index) in selected.references" :key="index"><el-icon><Document /></el-icon><div><strong>{{ reference.title || reference.type || `引用 ${index+1}` }}</strong><span>{{ reference.id || reference.article_id || '知识检索来源' }}</span></div></article></div></section>
         </div>
-      </div>
-
-      <div v-if="total > size" class="card-body" style="border-top:1px solid rgba(0,0,0,.04);padding:12px 20px">
-        <el-pagination
-          v-model:current-page="page"
-          :page-size="size"
-          :total="total"
-          layout="total, prev, pager, next"
-          @current-change="loadDrafts"
-          style="justify-content:center"
-        />
-      </div>
-    </div>
-
-    <!-- 预览/编辑弹窗 -->
-    <el-dialog
-      v-model="editorVisible"
-      :title="editingId ? '编辑草稿' : '预览草稿'"
-      width="900px"
-      :close-on-click-modal="false"
-    >
-      <el-form label-width="80px">
-        <el-form-item label="标题">
-          <el-input v-model="editForm.title" />
-        </el-form-item>
-        <el-form-item label="分类">
-          <el-select v-model="editForm.category_id" placeholder="选择分类" clearable style="width:100%">
-            <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="标签">
-          <el-tag v-for="(t, i) in editForm.tags" :key="i" closable style="margin-right:4px;margin-bottom:4px" @close="editForm.tags.splice(i,1)">{{ t }}</el-tag>
-          <el-input v-if="showTagInput" ref="tagInputRef" v-model="tagInput" size="small" style="width:100px" @blur="addTag" @keyup.enter="addTag" />
-          <el-button v-else size="small" @click="showTagInput = true">+ 添加</el-button>
-        </el-form-item>
-        <el-form-item label="内容">
-          <div style="width:100%">
-            <el-radio-group v-model="previewMode" size="small" style="margin-bottom:8px">
-              <el-radio-button value="edit">编辑</el-radio-button>
-              <el-radio-button value="preview">预览</el-radio-button>
-            </el-radio-group>
-            <el-input v-if="previewMode==='edit'" v-model="editForm.content" type="textarea" :rows="22" />
-            <div v-else class="markdown-preview" v-html="renderMarkdown(editForm.content)" />
-          </div>
-        </el-form-item>
-        <el-form-item v-if="editForm.source_ticket_id" label="来源">
-          <el-button link type="primary" size="small" @click="$router.push(`/ticket/detail/${editForm.source_ticket_id}`)">
-            查看来源工单 #{{ editForm.source_ticket_id?.slice(0, 8) }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="editorVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="saveAndPublish">保存并发布</el-button>
       </template>
-    </el-dialog>
+      <div v-else class="workspace-empty"><el-icon><Document /></el-icon><strong>选择一条知识候选开始审核</strong><span>审核内容、分类、标签和引用来源后再批准入库</span></div>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { CircleCheck, Cpu, Document, Refresh } from '@element-plus/icons-vue'
 import { marked } from 'marked'
 import { adminKnowledgeApi } from '@/api/knowledge'
 import httpClient from '@/api/client'
 
-function stripMarkdown(text: string): string {
-  return text
-    .replace(/^#{1,6}\s+/gm, '')       // 标题标记
-    .replace(/\*{1,2}(.+?)\*{1,2}/g, '$1') // 粗体/斜体
-    .replace(/`{1,3}[^`]*`{1,3}/g, '')  // 代码标记
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 链接
-    .replace(/^>\s+/gm, '')             // 引用
-    .replace(/^[-*+]\s+/gm, '')          // 无序列表
-    .replace(/^\d+\.\s+/gm, '')          // 有序列表
-    .replace(/\n+/g, ' ')               // 换行→空格
-    .trim()
-}
-
-const drafts = ref<any[]>([])
-const loading = ref(false)
-const page = ref(1)
-const size = ref(20)
-const total = ref(0)
-const categories = ref<any[]>([])
-
-const editorVisible = ref(false)
-const editingId = ref('')
-const saving = ref(false)
-const previewMode = ref('preview')
-const editForm = reactive({ title: '', content: '', category_id: '', tags: [] as string[], source_ticket_id: '' })
-
-function renderMarkdown(content?: string): string {
-  if (!content) return ''
-  return marked(content, { breaks: true }) as string
-}
-const showTagInput = ref(false)
-const tagInput = ref('')
-const tagInputRef = ref<any>()
-
-onMounted(loadAll)
-
-async function loadAll() {
-  await Promise.all([loadDrafts(), loadCategories()])
-}
-
-async function loadDrafts() {
-  loading.value = true
-  try {
-    const res = await adminKnowledgeApi.listDrafts({ page: page.value, size: size.value })
-    drafts.value = res.data?.rows || []
-    total.value = res.data?.total || 0
-  } finally { loading.value = false }
-}
-
-async function loadCategories() {
-  try {
-    const res = await httpClient.get('/categories')
-    categories.value = res.data || []
-  } catch { categories.value = [] }
-}
-
-function preview(row: any) {
-  editingId.value = row.id
-  editForm.title = row.title
-  editForm.content = row.content || ''
-  editForm.category_id = row.category_id || ''
-  editForm.tags = Array.isArray(row.tags) ? [...row.tags] : []
-  editForm.source_ticket_id = row.source_ticket_id || ''
-  previewMode.value = 'preview'
-  editorVisible.value = true
-}
-
-function openEdit(row: any) {
-  preview(row)
-}
-
-function addTag() {
-  const val = tagInput.value.trim()
-  if (val && !editForm.tags.includes(val)) editForm.tags.push(val)
-  tagInput.value = ''
-  showTagInput.value = false
-}
-
-async function saveAndPublish() {
-  saving.value = true
-  try {
-    // 单次原子调用：修改内容 + 发布
-    await adminKnowledgeApi.publishDraft(editingId.value, {
-      title: editForm.title,
-      content: editForm.content,
-      category_id: editForm.category_id || undefined,
-      tags: editForm.tags,
-    })
-    ElMessage.success('草稿已发布')
-    editorVisible.value = false
-    loadDrafts()
-  } finally { saving.value = false }
-}
-
-async function doPublish(id: string) {
-  try {
-    await ElMessageBox.confirm('确认发布此草稿为正式知识库文章？', '发布确认', { type: 'info' })
-  } catch { return }
-  await adminKnowledgeApi.publishDraft(id)
-  ElMessage.success('已发布')
-  loadDrafts()
-}
-
-async function doReject(id: string) {
-  try {
-    await ElMessageBox.confirm('确认驳回并删除此草稿？此操作不可撤销。', '驳回确认', { type: 'warning' })
-  } catch { return }
-  await adminKnowledgeApi.rejectDraft(id)
-  ElMessage.success('已驳回')
-  loadDrafts()
-}
+const candidates = ref<any[]>([]); const categories = ref<any[]>([]); const articles = ref<any[]>([]); const selected = ref<any>(null); const loading = ref(false); const saving = ref(false); const page = ref(1); const size = 20; const total = ref(0); const mode = ref('edit')
+const form = reactive({ proposal_type: 'create' as 'create'|'merge', target_article_id: '', title: '', content: '', category_id: '', tags: [] as string[] })
+const proposalLabel = (value:string) => ({ create:'建议新建', merge:'建议合并', review:'待判断', skip:'建议跳过' }[value] || value)
+const formatTime = (value?:string) => value ? value.replace('T',' ').slice(5,16) : '-'
+const contentPreview = (value?:string) => (value || '').replace(/[#*`>\n]/g,' ').replace(/\s+/g,' ').trim().slice(0,100)
+const renderMarkdown = (value:string) => marked(value || '', { breaks:true }) as string
+onMounted(async () => { await Promise.all([loadCandidates(), loadOptions()]) })
+async function loadCandidates() { loading.value = true; try { const r = await adminKnowledgeApi.listCandidates({ page:page.value, size }); candidates.value = r.data?.rows || []; total.value = r.data?.total || 0; if (selected.value) { const fresh = candidates.value.find(item=>item.id===selected.value.id); if (fresh) selectCandidate(fresh); else selected.value = null } else if (candidates.value.length) selectCandidate(candidates.value[0]) } finally { loading.value=false } }
+async function loadOptions() { const [categoryResult, articleResult] = await Promise.allSettled([httpClient.get('/categories'), httpClient.get('/admin/knowledge',{params:{page:1,size:100,status:1}})]); if(categoryResult.status==='fulfilled') categories.value=categoryResult.value.data||[]; if(articleResult.status==='fulfilled') articles.value=articleResult.value.data?.rows||[] }
+function selectCandidate(item:any) { selected.value=item; form.proposal_type=item.proposal_type==='merge'?'merge':'create'; form.target_article_id=item.target_article_id||''; form.title=item.title||''; form.content=item.content||''; form.category_id=''; form.tags=Array.isArray(item.tags)?[...item.tags]:[]; mode.value='edit' }
+async function approve() { if(!selected.value || !form.title.trim() || !form.content.trim()) { ElMessage.warning('标题和正文不能为空'); return } if(form.proposal_type==='merge' && !form.target_article_id) { ElMessage.warning('请选择要合并的目标文章'); return } try { await ElMessageBox.confirm('批准后将创建索引任务，确认继续？','批准入库',{type:'info'}) } catch { return } saving.value=true; try { await adminKnowledgeApi.approveCandidate(selected.value.id,{ proposal_type:form.proposal_type,target_article_id:form.proposal_type==='merge'?form.target_article_id:undefined,title:form.title.trim(),content:form.content,category_id:form.proposal_type==='create'?(form.category_id||undefined):undefined,tags:form.tags }); ElMessage.success('候选已批准，索引任务已提交'); selected.value=null; await loadCandidates() } finally { saving.value=false } }
+async function reject() { if(!selected.value) return; let note=''; try { const result=await ElMessageBox.prompt('请填写驳回原因，便于后续追溯','驳回知识候选',{inputPattern:/\S+/,inputErrorMessage:'驳回原因不能为空',type:'warning'}); note=result.value } catch { return } await adminKnowledgeApi.rejectCandidate(selected.value.id,note); ElMessage.success('候选已驳回'); selected.value=null; await loadCandidates() }
 </script>
 
 <style scoped>
-.draft-review-page { max-width: 1400px; margin: 0 auto; padding: 24px; }
-.page-header { margin-bottom: 16px; }
-.page-header h2 { font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 0; }
-.page-header .subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
-.content-preview { color: var(--text-secondary); font-size: 12px; }
-.markdown-preview { max-height: 580px; overflow-y: auto; padding: 16px 20px; background: #fafbfc; border-radius: 6px; border: 1px solid #ebeef5; font-size: 14px; line-height: 1.8; color: #2d3436; }
-.markdown-preview :deep(h1),.markdown-preview :deep(h2),.markdown-preview :deep(h3) { margin: 16px 0 8px; color: #2d3436; }
-.markdown-preview :deep(h1) { font-size: 20px; }
-.markdown-preview :deep(h2) { font-size: 17px; }
-.markdown-preview :deep(h3) { font-size: 15px; }
-.markdown-preview :deep(p) { margin: 0 0 10px; }
-.markdown-preview :deep(ul),.markdown-preview :deep(ol) { padding-left: 20px; margin: 0 0 10px; }
-.markdown-preview :deep(li) { margin-bottom: 4px; }
-.markdown-preview :deep(code) { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
-.markdown-preview :deep(pre) { background: #2d3436; color: #dfe6e9; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
-.markdown-preview :deep(pre code) { background: none; padding: 0; color: inherit; }
-.markdown-preview :deep(blockquote) { border-left: 3px solid #6c5ce7; padding-left: 14px; margin: 10px 0; color: #636e72; }
-.markdown-preview :deep(table) { border-collapse: collapse; width: 100%; margin: 10px 0; }
-.markdown-preview :deep(th),.markdown-preview :deep(td) { border: 1px solid #dfe6e9; padding: 6px 12px; text-align: left; }
-.markdown-preview :deep(th) { background: #f5f6fa; font-weight: 600; }
+.review-page { height: calc(100vh - var(--header-height) - 48px); min-height: 680px; display:grid; grid-template-columns:360px minmax(0,1fr); overflow:hidden; border:1px solid #dbe3ee; background:#fff; }.candidate-pane { display:flex; min-width:0; flex-direction:column; border-right:1px solid #dbe3ee; }.pane-header { min-height:76px; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; }.pane-header h2 { margin:0; font-size:18px; }.pane-header span { color:var(--text-secondary); font-size:12px; }.candidate-tabs { display:flex; padding:0 18px 12px; }.candidate-tabs button { flex:1; height:36px; border:1px solid #bed5f8; background:var(--color-primary-bg); color:var(--color-primary); font-weight:600; }.candidate-list { flex:1; overflow-y:auto; border-top:1px solid #e2e8f0; }.candidate-item { width:100%; padding:16px 18px; text-align:left; border:0; border-bottom:1px solid #e2e8f0; border-left:3px solid transparent; background:#fff; cursor:pointer; }.candidate-item:hover { background:#f8fafc; }.candidate-item.active { border-left-color:var(--color-primary); background:#f8fbff; }.candidate-meta,.candidate-foot { display:flex; justify-content:space-between; gap:10px; color:var(--text-secondary); font-size:11px; }.candidate-item > strong { display:block; margin:10px 0 6px; font-size:14px; }.candidate-item > p { height:40px; overflow:hidden; margin:0 0 10px; color:var(--text-secondary); font-size:12px; line-height:20px; }.candidate-empty { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }.candidate-empty .el-icon { margin-bottom:10px; color:var(--color-success); font-size:30px; }.candidate-empty span { color:var(--text-secondary); font-size:12px; }
+.review-workspace { min-width:0; display:flex; flex-direction:column; overflow:hidden; background:#f8fafc; }.workspace-header { min-height:76px; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; border-bottom:1px solid #dbe3ee; background:#fff; }.workspace-header > div:first-child { min-width:0; display:flex; flex-direction:column; }.workspace-header span { color:var(--text-secondary); font-size:11px; }.workspace-header strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }.workspace-scroll { flex:1; overflow-y:auto; padding:20px; }.summary-box,.editor-panel,.reference-panel { margin-top:16px; padding:20px; border:1px solid #dbe3ee; background:#fff; }.summary-box { margin-top:0; background:#f4f8ff; }.summary-title { display:flex; align-items:center; gap:8px; }.summary-title .el-icon { color:var(--color-primary); }.summary-box p { color:var(--text-secondary); font-size:13px; line-height:1.7; }.summary-facts { display:flex; gap:18px; color:var(--text-secondary); font-size:12px; }.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }.content-editor { width:100%; }.content-editor > .el-radio-group { margin-bottom:10px; }.markdown-preview { min-height:440px; padding:16px; border:1px solid #dbe3ee; background:#fff; line-height:1.8; }.reference-panel h3 { margin:0 0 14px; font-size:15px; }.reference-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }.reference-grid article { display:flex; gap:10px; padding:13px; border:1px solid #e2e8f0; }.reference-grid article > .el-icon { color:var(--color-primary); }.reference-grid article div { min-width:0; display:flex; flex-direction:column; }.reference-grid strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }.reference-grid span { color:var(--text-secondary); font-size:11px; }.workspace-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; }.workspace-empty .el-icon { margin-bottom:14px; color:var(--text-hint); font-size:42px; }.workspace-empty span { color:var(--text-secondary); font-size:12px; }
+@media (max-width:1050px) { .review-page { grid-template-columns:300px minmax(0,1fr); }.reference-grid,.form-grid { grid-template-columns:1fr; } }
 </style>

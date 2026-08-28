@@ -62,7 +62,8 @@ def _client():
 
 
 @pytest.mark.asyncio
-async def test_confirm_quotation_moves_quoting_ticket_to_paying():
+@pytest.mark.parametrize("action", ["confirm", "select"])
+async def test_quotation_selection_links_order_and_moves_ticket_to_paying(action):
     await _seed()
     async with _factory() as s:
         customer = (await s.execute(select(User).where(User.username == "cus_confirm"))).scalar_one()
@@ -77,7 +78,7 @@ async def test_confirm_quotation_moves_quoting_ticket_to_paying():
         await s.flush()
         quotation = ServiceQuotation(
             ticket_id=ticket.id,
-            quotation_no="Q-CONFIRM-FLOW",
+            quotation_no=f"Q-CONFIRM-FLOW-{action}",
             quotation_type="main",
             service_fee=1000,
             repair_fee=0,
@@ -94,10 +95,12 @@ async def test_confirm_quotation_moves_quoting_ticket_to_paying():
 
     async with _client() as c:
         token = await _get_token(c, "cus_confirm")
-        r = await c.post(f"/api/v1/client/quotations/{quotation_id}/confirm",
+        r = await c.post(f"/api/v1/client/quotations/{quotation_id}/{action}",
                          headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 200
+        order_id = r.json()["data"]["order"]["id"]
 
     async with _factory() as s:
         ticket = await s.get(ServiceTicket, ticket_id)
         assert ticket.status == "paying"
+        assert ticket.order_id == order_id

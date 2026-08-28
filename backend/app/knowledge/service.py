@@ -1,5 +1,8 @@
 """知识库业务逻辑 — MySQL 存储 + ES 检索"""
 
+import hashlib
+from datetime import datetime
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, or_, update
 
@@ -16,6 +19,22 @@ logger = logging.getLogger("zhishu.knowledge")
 class KnowledgeService:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def _queue_vector_index(self, article: KnowledgeArticle) -> None:
+        from app.outbox import OutboxService
+        await OutboxService(self.db).add(
+            "knowledge.index_article",
+            {"article_id": article.id, "version": article.current_version},
+            f"knowledge.index_article:{article.id}:{article.current_version}",
+        )
+
+    async def _queue_vector_delete(self, article: KnowledgeArticle) -> None:
+        from app.outbox import OutboxService
+        await OutboxService(self.db).add(
+            "knowledge.delete_article",
+            {"article_id": article.id},
+            f"knowledge.delete_article:{article.id}:{article.current_version}",
+        )
 
     # ============================================================
     # 分类
@@ -40,9 +59,14 @@ class KnowledgeService:
         article = KnowledgeArticle(
             title=title, content=content, category_id=category_id,
             tags=tags, author_id=author.id, status=status,
+            content_hash=hashlib.sha256(content.encode()).hexdigest(),
+            index_status="pending" if status == 1 else "stale",
+            published_at=datetime.now() if status == 1 else None,
         )
         self.db.add(article)
         await self.db.flush()
+        if status == 1:
+            await self._queue_vector_index(article)
         await write_audit(self.db, author.id, "创建文章", "knowledge_article", article.id,
                           detail={"title": title})
         # 异步同步到 ES（属性必须在 await 前读取）
@@ -56,10 +80,28 @@ class KnowledgeService:
 
     async def update_article(self, article_id: str, admin: User, data: dict) -> KnowledgeArticle:
         article = await self._get_article(article_id)
+        old_status = article.status
+        old_index_data = (article.title, article.content, article.category_id)
         for field, val in data.items():
             if val is not None and hasattr(article, field):
                 setattr(article, field, val)
+        index_changed = old_index_data != (article.title, article.content, article.category_id)
+        if index_changed:
+            article.current_version += 1
+            article.content_hash = hashlib.sha256(article.content.encode()).hexdigest()
+        if article.status == 1 and (old_status != 1 or index_changed):
+            article.index_status = "pending"
+            article.index_error = None
+            article.published_at = article.published_at or datetime.now()
+            article.archived_at = None
+        elif old_status == 1 and article.status != 1:
+            article.index_status = "stale"
+            article.archived_at = datetime.now()
         await self.db.flush()
+        if article.status == 1 and (old_status != 1 or index_changed):
+            await self._queue_vector_index(article)
+        elif old_status == 1 and article.status != 1:
+            await self._queue_vector_delete(article)
         await write_audit(self.db, admin.id, "编辑文章", "knowledge_article", article_id)
         # 异步同步到 ES（属性必须在 await 前读取）
         es_data = {
@@ -73,6 +115,8 @@ class KnowledgeService:
 
     async def delete_article(self, article_id: str, admin: User):
         article = await self._get_article(article_id)
+        if article.status == 1:
+            await self._queue_vector_delete(article)
         await self.db.delete(article)
         await self.db.flush()
         await write_audit(self.db, admin.id, "删除文章", "knowledge_article", article_id)
@@ -146,6 +190,7 @@ class KnowledgeService:
     ) -> "KnowledgeArticle":
         """发布草稿，可选同时更新内容（原子操作）"""
         article = await self._get_article(article_id)
+        old_index_data = (article.title, article.content, article.category_id)
         if title is not None:
             article.title = title
         if content is not None:
@@ -156,7 +201,15 @@ class KnowledgeService:
             article.tags = tags
         article.status = 1
         article.author_id = admin.id
+        if old_index_data != (article.title, article.content, article.category_id):
+            article.current_version += 1
+        article.content_hash = hashlib.sha256(article.content.encode()).hexdigest()
+        article.index_status = "pending"
+        article.index_error = None
+        article.published_at = datetime.now()
+        article.archived_at = None
         await self.db.flush()
+        await self._queue_vector_index(article)
         await write_audit(self.db, admin.id, "发布知识库文章", "knowledge_article", article_id)
         es_data = {
             "title": article.title, "content": article.content,
@@ -219,7 +272,7 @@ class KnowledgeService:
         return list(rows), total
 
     async def list_all_articles(self, category_id: str | None = None, status: int | None = None,
-                                 page: int = 1, size: int = 20):
+                                 search: str | None = None, page: int = 1, size: int = 20):
         """管理员：列出全部文章（含草稿），支持按状态筛选"""
         offset = (page - 1) * size
         conditions = []
@@ -227,13 +280,20 @@ class KnowledgeService:
             conditions.append(KnowledgeArticle.category_id == category_id)
         if status is not None:
             conditions.append(KnowledgeArticle.status == status)
+        if search:
+            conditions.append(
+                or_(
+                    KnowledgeArticle.title.contains(search),
+                    KnowledgeArticle.content.contains(search),
+                )
+            )
         where_clause = and_(*conditions) if conditions else None
-        total = (await self.db.execute(
-            select(func.count(KnowledgeArticle.id)).where(where_clause) if where_clause
-            else select(func.count(KnowledgeArticle.id))
-        )).scalar() or 0
+        total_stmt = select(func.count(KnowledgeArticle.id))
+        if conditions:
+            total_stmt = total_stmt.where(where_clause)
+        total = (await self.db.execute(total_stmt)).scalar() or 0
         stmt = select(KnowledgeArticle)
-        if where_clause is not None:
+        if conditions:
             stmt = stmt.where(where_clause)
         stmt = stmt.order_by(KnowledgeArticle.created_at.desc()).offset(offset).limit(size)
         rows = (await self.db.execute(stmt)).scalars().all()

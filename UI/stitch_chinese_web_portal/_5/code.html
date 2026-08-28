@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>客户工单详情页</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "inverse-on-surface": "#eaf1ff",
+                      "surface-container-lowest": "#ffffff",
+                      "on-tertiary": "#ffffff",
+                      "on-error": "#ffffff",
+                      "tertiary-container": "#645efb",
+                      "on-primary": "#ffffff",
+                      "on-surface": "#0b1c30",
+                      "primary-fixed-dim": "#afc6ff",
+                      "on-primary-fixed": "#001a43",
+                      "secondary-container": "#86f2e4",
+                      "surface-container-high": "#dce9ff",
+                      "on-tertiary-container": "#fffbff",
+                      "on-secondary": "#ffffff",
+                      "secondary": "#006a61",
+                      "on-secondary-fixed": "#00201d",
+                      "surface-variant": "#d3e4fe",
+                      "surface-bright": "#f8f9ff",
+                      "on-secondary-fixed-variant": "#005049",
+                      "status-urgent": "#ef4444",
+                      "on-error-container": "#93000a",
+                      "error-container": "#ffdad6",
+                      "surface-container-highest": "#d3e4fe",
+                      "secondary-fixed-dim": "#6bd8cb",
+                      "on-surface-variant": "#414755",
+                      "surface-dim": "#cbdbf5",
+                      "bg-sidebar": "#0f172a",
+                      "on-tertiary-fixed-variant": "#3323cc",
+                      "surface-container-low": "#eff4ff",
+                      "surface-tint": "#0059c7",
+                      "error": "#ba1a1a",
+                      "on-background": "#0b1c30",
+                      "on-primary-fixed-variant": "#004398",
+                      "on-tertiary-fixed": "#0f0069",
+                      "background": "#f8f9ff",
+                      "tertiary-fixed-dim": "#c3c0ff",
+                      "inverse-primary": "#afc6ff",
+                      "tertiary": "#4b41e1",
+                      "primary-fixed": "#d9e2ff",
+                      "secondary-fixed": "#89f5e7",
+                      "surface-container": "#e5eeff",
+                      "outline": "#727786",
+                      "status-warning": "#f59e0b",
+                      "inverse-surface": "#213145",
+                      "primary": "#0057c2",
+                      "admin-accent": "#334155",
+                      "border-subtle": "#e2e8f0",
+                      "primary-container": "#006ef2",
+                      "on-secondary-container": "#006f66",
+                      "status-success": "#22c55e",
+                      "engineer-accent": "#0d9488",
+                      "outline-variant": "#c1c6d7",
+                      "on-primary-container": "#fefcff",
+                      "client-accent": "#1677ff",
+                      "tertiary-fixed": "#e2dfff",
+                      "surface": "#f8f9ff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "gap-md": "16px",
+                      "sidebar-width": "240px",
+                      "base": "4px",
+                      "gap-xs": "8px",
+                      "toolbar-height": "64px",
+                      "gap-sm": "12px",
+                      "gap-lg": "24px"
+              },
+              "fontFamily": {
+                      "body-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "label-caps": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "body-base": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "numeric-data": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "headline-md": [
+                              "\"Inter, Microsoft YaHei\""
+                      ],
+                      "title-sm": [
+                              "\"Inter, Microsoft YaHei\""
+                      ]
+              },
+              "fontSize": {
+                      "body-sm": [
+                              "13px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-base": [
+                              "14px",
+                              {
+                                      "lineHeight": "22px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "numeric-data": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-md": [
+                              "20px",
+                              {
+                                      "lineHeight": "28px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "title-sm": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-filled {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-base antialiased flex h-screen overflow-hidden">
+<!-- SideNavBar -->
+<aside class="w-sidebar-width h-screen sticky left-0 top-0 bg-bg-sidebar dark:bg-bg-sidebar border-r border-outline-variant dark:border-outline flex flex-col h-full py-gap-md px-gap-sm transition-all duration-200 ease-in-out z-50 flex-shrink-0">
+<div class="mb-8 px-4">
+<h1 class="font-headline-md text-headline-md font-bold text-surface-container-lowest">智枢售后服务平台</h1>
+<p class="text-outline-variant text-body-sm mt-1">专业·现代·高效</p>
+</div>
+<nav class="flex-1 flex flex-col gap-2 overflow-y-auto">
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-base">总览</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-body-base">工作台</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">request_quote</span>
+<span class="font-body-base">待报价</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 bg-primary text-on-primary font-bold rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined icon-filled">engineering</span>
+<span class="font-body-base">工单管理</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-body-base">订单管理</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="font-body-base">用户管理</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="font-body-base">知识库</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">settings_applications</span>
+<span class="font-body-base">运行中心</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-body-base">我的报价</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-outline-variant hover:text-surface-container-lowest hover:bg-surface-variant/10 transition-colors rounded-lg" href="#">
+<span class="material-symbols-outlined">account_circle</span>
+<span class="font-body-base">个人中心</span>
+</a>
+</nav>
+<div class="mt-auto px-4 pt-4 border-t border-outline-variant/30 flex items-center gap-3">
+<img alt="智枢系统头像" class="w-8 h-8 rounded-full object-cover bg-surface-variant" data-alt="A small, professional portrait avatar of a user in a corporate setting, high quality, realistic, well-lit, neutral background, suitable for a digital product dashboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDRQdg_s6RwqxAycDw6U1UJ6aFZAVEuMKz4hh5aHNWRSiSyWL-VFLKqCUYlbC04ItqY6RJbMUBy2N9vjpGUhXqBbNZXWt7mBafE_LSOchREGw1BB5GxVujkJFDZTeK-lDo7uiHVCnn5XwVigQAUp5HqY5XfF3t2Qlwz7SyQ2WWdVy1IpqYiGoXuDGuByx1-65s9gwk7XKIWdTdCjhKMZEaY3QYOtNiT1EZy8jz4lYbWq5gQxBOvg9Bv"/>
+<div class="text-surface-container-lowest">
+<div class="text-body-sm font-bold">张三</div>
+<div class="text-[11px] text-outline-variant">高级工程师</div>
+</div>
+</div>
+</aside>
+<div class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- TopNavBar -->
+<header class="h-toolbar-height w-full sticky top-0 z-40 bg-surface-container-lowest dark:bg-surface-container-lowest border-b border-border-subtle flex justify-between items-center px-gap-lg flex-shrink-0">
+<div class="flex items-center gap-8">
+<div class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:scale-95 transition-transform">待受理</div>
+<div class="font-title-sm text-title-sm text-primary border-b-2 border-primary pb-1 cursor-pointer active:scale-95 transition-transform">待报价</div>
+<div class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:scale-95 transition-transform">待支付</div>
+<div class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:scale-95 transition-transform">处理中</div>
+</div>
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-4 text-on-surface-variant">
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors active:scale-95">notifications</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors active:scale-95">help_outline</span>
+<span class="material-symbols-outlined cursor-pointer hover:text-primary transition-colors active:scale-95">settings</span>
+</div>
+<button class="bg-primary text-on-primary px-4 py-2 rounded-lg font-title-sm text-title-sm hover:bg-primary/90 transition-colors active:scale-95 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                    新建工单
+                </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 overflow-y-auto p-gap-lg bg-background">
+<div class="max-w-7xl mx-auto space-y-gap-lg">
+<!-- Header Info -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-lg">
+<div class="flex justify-between items-start mb-6">
+<div>
+<div class="flex items-center gap-3 mb-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">工单 WO-20231015-001</h2>
+<span class="bg-status-warning/10 text-status-warning px-2 py-1 rounded text-label-caps font-label-caps">待报价</span>
+</div>
+<p class="text-body-base text-on-surface-variant">数控机床主轴异响维修</p>
+</div>
+<div class="text-right">
+<div class="text-body-sm text-on-surface-variant mb-1">报修时间</div>
+<div class="font-numeric-data text-numeric-data text-on-surface">2023-10-15 09:30</div>
+</div>
+</div>
+<!-- Stage Track -->
+<div class="relative py-4">
+<div class="absolute top-1/2 left-0 w-full h-[2px] bg-border-subtle -translate-y-1/2 z-0"></div>
+<div class="absolute top-1/2 left-0 w-1/4 h-[2px] bg-client-accent -translate-y-1/2 z-0"></div>
+<div class="relative z-10 flex justify-between w-full">
+<div class="flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-client-accent text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface">已受理</span>
+</div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-client-accent text-on-primary flex items-center justify-center shadow-[0_0_0_4px_rgba(22,119,255,0.2)]">
+<span class="material-symbols-outlined text-[18px]">request_quote</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface font-semibold">待报价</span>
+</div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-surface-container border-2 border-border-subtle text-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">build</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline-variant">处理中</span>
+</div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-surface-container border-2 border-border-subtle text-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">fact_check</span>
+</div>
+<span class="font-body-sm text-body-sm text-outline-variant">验收</span>
+</div>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-gap-lg">
+<!-- Left Column: Quotes & Actions -->
+<div class="col-span-12 lg:col-span-8 space-y-gap-lg">
+<!-- Quotation Area -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-lg">
+<h3 class="font-title-sm text-title-sm text-on-surface mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-client-accent">payments</span>
+                                报价方案对比
+                            </h3>
+<div class="grid grid-cols-2 gap-gap-md">
+<!-- Quote 1 -->
+<div class="border border-client-accent rounded-lg p-4 relative overflow-hidden bg-surface-bright">
+<div class="absolute top-0 right-0 bg-client-accent text-on-primary px-3 py-1 rounded-bl-lg text-label-caps font-label-caps">推荐方案</div>
+<div class="mb-4">
+<div class="text-body-sm text-on-surface-variant mb-1">方案A: 原厂配件维修</div>
+<div class="font-numeric-data text-[24px] text-client-accent">¥ 4,500.00</div>
+</div>
+<ul class="space-y-2 mb-6">
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-status-success">check_circle</span>
+                                            原厂SKF轴承更换
+                                        </li>
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-status-success">check_circle</span>
+                                            包含上门工时费
+                                        </li>
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-status-success">check_circle</span>
+                                            质保12个月
+                                        </li>
+</ul>
+<button class="w-full bg-client-accent text-on-primary py-2 rounded-md font-title-sm text-title-sm hover:bg-client-accent/90 transition-colors">
+                                        选择此方案
+                                    </button>
+</div>
+<!-- Quote 2 -->
+<div class="border border-border-subtle rounded-lg p-4 bg-surface-container-lowest hover:border-outline-variant transition-colors">
+<div class="mb-4">
+<div class="text-body-sm text-on-surface-variant mb-1">方案B: 国产替代维修</div>
+<div class="font-numeric-data text-[24px] text-on-surface">¥ 2,800.00</div>
+</div>
+<ul class="space-y-2 mb-6">
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-outline-variant">check_circle</span>
+                                            哈轴替代件更换
+                                        </li>
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-outline-variant">check_circle</span>
+                                            包含上门工时费
+                                        </li>
+<li class="flex items-center gap-2 text-body-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-outline-variant">check_circle</span>
+                                            质保3个月
+                                        </li>
+</ul>
+<button class="w-full border border-border-subtle text-on-surface py-2 rounded-md font-title-sm text-title-sm hover:bg-surface-container transition-colors">
+                                        选择此方案
+                                    </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Log & Details -->
+<div class="col-span-12 lg:col-span-4 space-y-gap-lg">
+<!-- Processing Log -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-lg">
+<h3 class="font-title-sm text-title-sm text-on-surface mb-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-outline-variant">history</span>
+                                处理日志
+                            </h3>
+<div class="relative border-l border-border-subtle ml-3 space-y-6">
+<!-- Log Item -->
+<div class="relative pl-6">
+<div class="absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full bg-client-accent ring-4 ring-surface-container-lowest"></div>
+<div class="text-body-sm text-on-surface font-semibold mb-1">工程师提交报价</div>
+<div class="text-[12px] text-on-surface-variant mb-1">李工 (138****1234)</div>
+<div class="text-[12px] text-outline-variant font-numeric-data">2023-10-15 14:30</div>
+</div>
+<!-- Log Item -->
+<div class="relative pl-6">
+<div class="absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface-container-lowest"></div>
+<div class="text-body-sm text-on-surface font-semibold mb-1">工单已分配</div>
+<div class="text-[12px] text-on-surface-variant mb-1">系统自动派单至【华东维修组】</div>
+<div class="text-[12px] text-outline-variant font-numeric-data">2023-10-15 09:45</div>
+</div>
+<!-- Log Item -->
+<div class="relative pl-6">
+<div class="absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface-container-lowest"></div>
+<div class="text-body-sm text-on-surface font-semibold mb-1">客户提交报修</div>
+<div class="text-[12px] text-on-surface-variant mb-1">故障描述：主轴在高速运转时发出刺耳异响。</div>
+<div class="text-[12px] text-outline-variant font-numeric-data">2023-10-15 09:30</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

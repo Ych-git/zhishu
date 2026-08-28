@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.auth.utils import hash_password
 from app.models.base import Base
+from app.outbox.models import OutboxEvent
 from app.ticket.models import ServiceTicket
 from app.ticket.service import TicketService
 from app.user.models import User
@@ -39,3 +40,7 @@ async def test_create_ticket_service_does_not_commit_before_caller():
             select(ServiceTicket).where(ServiceTicket.id == ticket_id)
         )).scalar_one_or_none()
         assert stored is None
+        outbox = (await s.execute(
+            select(OutboxEvent).where(OutboxEvent.dedup_key == f"ai.diagnose_ticket:{ticket_id}")
+        )).scalar_one_or_none()
+        assert outbox is None

@@ -1,53 +1,51 @@
-"""ES 数据同步工具 — 通过 RabbitMQ 异步同步 MySQL 变更到 Elasticsearch"""
+"""ES 数据同步工具；写操作通过 Celery 异步投影到 Elasticsearch。"""
 
-import json
+from datetime import datetime
 import logging
+import threading
 
-import aio_pika
-
-from app.shared.rabbitmq import get_channel
 from app.shared.elasticsearch import es_client
 
 logger = logging.getLogger("zhishu.es_sync")
 
-EXCHANGE_SYNC = "zhishu.sync"
-QUEUE_ES_SYNC = "es.sync"
 
+def _normalize_document(body: dict) -> dict:
+    normalized = dict(body)
+    created_at = normalized.get("created_at")
+    if isinstance(created_at, str):
+        try:
+            normalized["created_at"] = datetime.fromisoformat(created_at).isoformat()
+        except ValueError:
+            pass
+    return normalized
 
 async def publish_sync(entity_type: str, entity_id: str, action: str, data: dict | None = None):
-    """发布 ES 同步事件到 RabbitMQ（异步，不阻塞主流程）"""
-    try:
-        channel = await get_channel()
+    """Enqueue a rebuildable Elasticsearch projection without blocking requests."""
+    payload = {
+        "entity_type": entity_type,
+        "entity_id": entity_id,
+        "action": action,
+        "data": data,
+    }
 
-        # 声明同步交换机
-        exchange = await channel.declare_exchange(EXCHANGE_SYNC, aio_pika.ExchangeType.TOPIC, durable=True)
+    def enqueue() -> None:
+        try:
+            from worker.tasks.business import es_sync
+            es_sync.delay(payload)
+        except Exception as exc:
+            logger.warning("Celery ES sync enqueue failed: %s", exc)
 
-        routing_key = f"es.sync.{entity_type}.{action}"
-        message_body = json.dumps({
-            "entity_type": entity_type,
-            "entity_id": entity_id,
-            "action": action,
-            "data": data,
-        }, ensure_ascii=False, default=str)
-
-        await exchange.publish(
-            aio_pika.Message(body=message_body.encode(), delivery_mode=aio_pika.DeliveryMode.PERSISTENT),
-            routing_key=routing_key,
-        )
-        logger.debug(f"ES sync event published: {action} {entity_type}:{entity_id}")
-
-    except Exception as e:
-        # ES 同步失败不影响主流程
-        logger.warning(f"ES sync publish failed (non-critical): {e}")
+    threading.Thread(target=enqueue, daemon=True, name="es-sync-publish").start()
 
 
 async def index_document(index: str, doc_id: str, body: dict):
     """直接索引文档到 ES（消费者调用）"""
     try:
-        await es_client.index(index=index, id=doc_id, body=body)
+        await es_client.index(index=index, id=doc_id, body=_normalize_document(body))
         logger.debug(f"ES indexed: {index}/{doc_id}")
     except Exception as e:
         logger.error(f"ES index failed {index}/{doc_id}: {e}")
+        raise
 
 
 async def delete_document(index: str, doc_id: str):
@@ -57,6 +55,7 @@ async def delete_document(index: str, doc_id: str):
         logger.debug(f"ES deleted: {index}/{doc_id}")
     except Exception as e:
         logger.error(f"ES delete failed {index}/{doc_id}: {e}")
+        raise
 
 
 async def search_index(index: str, query: str, fields: list[str],

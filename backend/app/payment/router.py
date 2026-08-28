@@ -52,5 +52,5 @@ async def payment_status(
     current_user=Depends(get_current_user),
 ):
     svc = PaymentService(db)
-    result = await svc.get_status(order_id)
+    result = await svc.get_status(order_id, current_user.id, current_user.role)
     return APIResponse.ok(data=result)

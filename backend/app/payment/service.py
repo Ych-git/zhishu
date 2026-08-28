@@ -7,18 +7,61 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.enums import OrderStatus as OS
+from app.common.enums import OrderStatus as OS, TicketStatus as TS
 from app.config import settings
 from app.exception import BusinessException, NotFoundException, PaymentException
 from app.order.models import PaymentRecord, ServiceOrder
 from app.order.service import OrderService
 from app.payment.mock_clients import MockAlipay, MockWechatPay
+from app.quotation.models import ServiceQuotation
 from app.shared.audit import write_audit
 from app.shared.redis import redis_client
+from app.ticket.models import ServiceTicket
+from app.ticket.service import SystemOperator, TicketService
 
 logger = logging.getLogger("zhishu.payment")
 
 PAY_CLIENTS = {"wechat": MockWechatPay, "alipay": MockAlipay}
+
+
+async def apply_payment_success(db: AsyncSession, payload: dict) -> None:
+    """绑定报价工程师，并将已支付工单推进到处理中。"""
+    ticket_id = payload.get("ticket_id")
+    if not ticket_id:
+        return
+
+    ticket = await db.scalar(select(ServiceTicket).where(ServiceTicket.id == ticket_id))
+    if not ticket:
+        logger.warning("Ticket %s not found", ticket_id)
+        return
+
+    if ticket.status in {
+        TS.PROCESSING.value,
+        TS.CONFIRMING.value,
+        TS.COMPLETED.value,
+    }:
+        logger.info("Payment success already applied to ticket %s", ticket_id)
+        return
+
+    if not ticket.assignee_id and ticket.quotation_id:
+        quotation = await db.scalar(
+            select(ServiceQuotation).where(ServiceQuotation.id == ticket.quotation_id)
+        )
+        if quotation:
+            ticket.assignee_id = quotation.engineer_id or quotation.creator_id
+            await db.flush()
+
+    if not ticket.assignee_id:
+        logger.error("Ticket %s has no assignee; manual intervention required", ticket_id)
+        return
+
+    await TicketService(db).transition_status(
+        ticket,
+        TS.PROCESSING,
+        SystemOperator("payment_success"),
+        "payment_success",
+        "支付成功，工单进入处理中",
+    )
 
 
 class PaymentService:
@@ -154,8 +197,6 @@ class PaymentService:
                 detail={"pay_no": pay_no, "channel": channel, "amount": record.amount},
             )
 
-            await self.db.commit()
-
             event_payload = {
                 "order_id": record.order_id,
                 "ticket_id": order.ticket_id,
@@ -164,18 +205,18 @@ class PaymentService:
                 "user_id": order.customer_id,
             }
 
-            from app.shared.event_publisher import publish_event
+            from app.config import settings
+            from app.outbox import OutboxService
+            await OutboxService(self.db).add(
+                "payment.success",
+                event_payload,
+                f"payment.success:{record.id}",
+            )
+            await self.db.commit()
 
-            mq_ok = await publish_event("payment.success", event_payload)
-            if mq_ok is False:
-                try:
-                    from tasks.payment_tasks import apply_payment_success
-
-                    await apply_payment_success(self.db, event_payload)
-                    await self.db.commit()
-                except Exception as fallback_err:
-                    await self.db.rollback()
-                    logger.error(f"Payment success fallback failed: {fallback_err}")
+            if settings.is_development:
+                await apply_payment_success(self.db, event_payload)
+                await self.db.commit()
 
             return order
         finally:
@@ -189,10 +230,14 @@ class PaymentService:
             except Exception as exc:
                 logger.debug("Payment callback lock release skipped: pay_no=%s, error=%s", pay_no, exc)
 
-    async def get_status(self, order_id: str) -> dict:
+    async def get_status(self, order_id: str, requester_id: str, requester_role: str) -> dict:
         order = await self.order_svc.repo.get_by_id(order_id)
         if not order:
             raise NotFoundException("订单", order_id)
+        if requester_role != "admin" and order.customer_id != requester_id:
+            from app.exception import ForbiddenException
+
+            raise ForbiddenException("只能查看自己的支付状态")
 
         stmt = (
             select(PaymentRecord)

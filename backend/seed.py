@@ -1,6 +1,6 @@
 """数据库种子数据 — 创建所有表 + 测试用户 + 知识库分类与文章
 
-知识库分类与 Dify 故障诊断工作流的 6 个 category 枚举严格对齐。
+知识库分类与故障诊断工作流的 6 个 category 枚举严格对齐。
 """
 
 import asyncio
@@ -15,10 +15,12 @@ from app.order.models import ServiceOrder, PaymentRecord  # noqa: F401
 from app.knowledge.models import KnowledgeCategory, KnowledgeArticle  # noqa: F401
 from app.file.models import FileAttachment  # noqa: F401
 from app.ai.models import AITask  # noqa: F401
+from app.knowledge.candidate_models import KnowledgeCandidate  # noqa: F401
+from app.outbox.models import OutboxEvent  # noqa: F401
 from app.auth.utils import hash_password
 
 
-# 知识库 6 大分类 — 与 Dify 故障诊断工作流 category enum 完全一致
+# 知识库 6 大分类 — 与故障诊断工作流 category enum 完全一致
 CATEGORIES = [
     {"name": "系统故障-数据库异常", "sort": 1},
     {"name": "系统故障-中间件异常", "sort": 2},
@@ -371,6 +373,24 @@ async def seed():
                     art_count += 1
         await session.commit()
         print(f"知识库文章: {art_count} 篇新建")
+
+        from app.outbox import OutboxService
+
+        pending_articles = list((await session.scalars(
+            select(KnowledgeArticle).where(
+                KnowledgeArticle.status == 1,
+                KnowledgeArticle.index_status == "pending",
+            )
+        )).all())
+        outbox = OutboxService(session)
+        for article in pending_articles:
+            await outbox.add(
+                "knowledge.index_article",
+                {"article_id": article.id, "version": article.current_version},
+                f"knowledge.index_article:{article.id}:{article.current_version}",
+            )
+        await session.commit()
+        print(f"向量索引任务: {len(pending_articles)} 个待处理")
         print()
 
         # 统计
@@ -378,6 +398,8 @@ async def seed():
         total_arts = (await session.execute(select(func.count(KnowledgeArticle.id)))).scalar() or 0
         print(f"知识库现状: {total_cats} 个分类, {total_arts} 篇文章")
         print("种子数据完成！")
+
+    await engine.dispose()
 
 
 if __name__ == "__main__":

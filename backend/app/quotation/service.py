@@ -162,13 +162,7 @@ class QuotationService:
         await write_audit(self.db, creator.id, "创建追加报价", "quotation", q.id,
                           detail={"ticket_id": ticket_id, "parent_id": parent_quotation_id, "total": total})
 
-        # 发布 MQ 事件 → 触发 24h 超时监控 + 通知客户
-        from app.shared.event_publisher import publish_event
-        await publish_event("quotation.additional.created", {
-            "quotation_id": q.id,
-            "ticket_id": ticket_id,
-            "user_id": ticket.creator_id,
-        })
+        # 过期由 Celery Beat 定时扫描；通知由调用方在事务提交后发送。
         return q
 
     # ================================================================
@@ -246,7 +240,7 @@ class QuotationService:
         await self.repo.save(q)
 
     # ================================================================
-    # 锁定 / 过期 — 由订单模块和 MQ 触发
+    # 锁定 / 过期 — 由订单模块和 Celery 定时任务触发
     # ================================================================
     async def lock(self, quotation_id: str) -> ServiceQuotation:
         """订单创建后锁定报价单 — 需通过状态机校验，支持幂等"""

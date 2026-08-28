@@ -20,7 +20,7 @@ from app.user.models import User
 
 
 # ============================================================
-# 系统操作者 — MQ 消费者 / 定时任务等自动触发的操作使用此身份
+# 系统操作者 — Celery Worker / 定时任务等自动触发的操作使用此身份
 # ============================================================
 class SystemOperator:
     """系统自动操作的身份标识，role="system" 可触发 TRANSITION_ROLES 中标记为 system 的跳转"""
@@ -79,6 +79,13 @@ class TicketService:
         await write_audit(self.db, creator.id, "创建工单", "ticket", ticket.id,
                           detail={"title": title, "status": "pending"})
 
+        from app.outbox import OutboxService
+        await OutboxService(self.db).add(
+            "ai.diagnose_ticket",
+            {"ticket_id": ticket.id},
+            f"ai.diagnose_ticket:{ticket.id}",
+        )
+
         # 外部事件必须在调用方提交事务后发布，避免消费者读到未提交数据。
         return ticket
 
@@ -92,14 +99,6 @@ class TicketService:
         }
         await publish_sync("ticket", ticket.id, "create", es_data)
 
-        # 发布 MQ 事件 → 触发 AI 故障诊断（异步，不阻塞请求返回）
-        from app.shared.event_publisher import publish_event
-        await publish_event("ticket.created", {
-            "ticket_id": ticket.id,
-            "title": title,
-            "description": description,
-            "creator_id": ticket.creator_id,
-        })
 
     # ================================================================
     # 状态跳转（核心方法）
@@ -162,34 +161,15 @@ class TicketService:
         await write_audit(self.db, operator.id, action, "ticket", ticket.id,
                           detail={"from": old_status, "to": to_status.value, "operator": operator.id})
 
-        # 发布状态变更 MQ 事件
-        from app.shared.event_publisher import publish_event
-
-        if to_status == TS.PROCESSING:
-            await publish_event("ticket.processing", {
-                "ticket_id": ticket.id, "title": ticket.title,
-                "creator_id": ticket.creator_id, "assignee_id": ticket.assignee_id,
-            })
-        if to_status == TS.CONFIRMING:
-            await publish_event("ticket.confirming", {
-                "ticket_id": ticket.id, "title": ticket.title,
-                "creator_id": ticket.creator_id, "assignee_id": ticket.assignee_id,
-            })
+        # Only completed work can become reusable knowledge. Persist the task
+        # intent in the same DB transaction; Celery delivery happens later.
         if to_status == TS.COMPLETED:
-            # ticket.completed → 通知客户; ticket.closed → AI 工单总结（不同 payload，不同消费者）
-            await publish_event("ticket.completed", {
-                "ticket_id": ticket.id, "title": ticket.title,
-                "creator_id": ticket.creator_id,
-            })
-
-        # 终态 → AI 工单总结
-        if to_status in (TS.COMPLETED, TS.CANCELLED):
-            await publish_event("ticket.closed", {
-                "ticket_id": ticket.id,
-                "description": ticket.description,
-                "report": ticket.report_content or "",
-                "creator_id": ticket.creator_id,
-            })
+            from app.outbox import OutboxService
+            await OutboxService(self.db).add(
+                "ai.summarize_ticket",
+                {"ticket_id": ticket.id},
+                f"ai.summarize_ticket:{ticket.id}",
+            )
 
         return ticket
 
@@ -379,8 +359,15 @@ class TicketService:
         await self._ensure_engineer_can_view(ticket, engineer)
         return ticket
 
-    async def get_client_tickets(self, user_id: str, page: int = 1, size: int = 20):
-        return await self.ticket_repo.get_by_creator(user_id, page, size)
+    async def get_client_tickets(
+        self,
+        user_id: str,
+        page: int = 1,
+        size: int = 20,
+        status: str | None = None,
+        search: str | None = None,
+    ):
+        return await self.ticket_repo.get_by_creator(user_id, page, size, status=status, search=search)
 
     async def get_engineer_tickets(self, user_id: str, page: int = 1, size: int = 20, status: str | None = None, priority: str | None = None, search: str | None = None):
         return await self.ticket_repo.get_by_assignee(user_id, page, size, status=status, priority=priority, search=search)

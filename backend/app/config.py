@@ -2,13 +2,17 @@
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_project_env = Path(__file__).resolve().parents[2] / ".env"
+_container_env = Path(__file__).resolve().parents[1] / ".env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(_project_env if _project_env.exists() else _container_env),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -26,11 +30,6 @@ class Settings(BaseSettings):
 
     # Elasticsearch
     ELASTICSEARCH_URL: str = "http://localhost:9200"
-
-    # RabbitMQ
-    RABBITMQ_URL: str = "amqp://guest:guest@localhost:5672/"
-    RABBITMQ_CONNECT_TIMEOUT: float = 1.0
-    RABBITMQ_RETRY_COOLDOWN: float = 30.0
 
     # JWT
     JWT_SECRET: str = "zhishu-dev-secret-key-change-in-production"
@@ -52,14 +51,30 @@ class Settings(BaseSettings):
     OSS_SECRET_KEY: str = ""
     OSS_BUCKET: str = "zhishu"
 
-    # Dify AI
-    DIFY_MODE: str = "mock"  # "mock" | "cloud"
-    DIFY_BASE_URL: str = "https://api.dify.ai/v1"
-    DIFY_API_KEY_DIAGNOSIS: str = ""
-    DIFY_API_KEY_RAG: str = ""
-    DIFY_API_KEY_SUMMARY: str = ""
-    DIFY_TIMEOUT: int = 60  # 同步阻塞调用超时（秒）
-    DIFY_STREAM_TIMEOUT: int = 120  # SSE 流式调用超时（秒）
+    # AI/RAG stack
+    AI_MODE: str = "mock"
+    DEEPSEEK_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com/v1"
+    DEEPSEEK_MODEL: str = "deepseek-chat"
+    SILICONFLOW_API_KEY: str = ""
+    SILICONFLOW_BASE_URL: str = "https://api.siliconflow.cn/v1"
+    EMBEDDING_MODEL: str = "BAAI/bge-m3"
+    RAG_VECTOR_STORE: str = "chroma"
+    CHROMA_MODE: str = "persistent"  # persistent | http
+    CHROMA_PATH: str = "data/chroma"
+    CHROMA_HOST: str = "localhost"
+    CHROMA_PORT: int = 8001
+    CHROMA_SSL: bool = False
+    CHROMA_COLLECTION: str = "zhishu_knowledge_bge_m3_v1"
+    RAG_TOP_K: int = 5
+    RAG_CHUNK_SIZE: int = 512
+    RAG_CHUNK_OVERLAP: int = 64
+    RAG_INDEX_VERSION: str = "v1"
+
+    CELERY_BROKER_URL: str = "amqp://guest:guest@localhost:5672//"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/1"
+    OUTBOX_LOCK_SECONDS: int = 60
+    OUTBOX_MAX_ATTEMPTS: int = 10
 
     # 支付
     PAY_ENV: str = "mock"
@@ -109,18 +124,16 @@ class Settings(BaseSettings):
         return self.PAY_ENV in ("mock", "sandbox")
 
     @property
-    def is_dify_mock(self) -> bool:
-        return self.DIFY_MODE == "mock"
+    def is_ai_mock(self) -> bool:
+        # Production must fail/degrade when credentials are missing; never hide a bad deployment as Mock.
+        return self.AI_MODE == "mock"
 
     @property
-    def dify_api_keys(self) -> dict[str, str]:
-        """返回 {workflow_name: api_key} 映射"""
-        return {
-            "diagnosis": self.DIFY_API_KEY_DIAGNOSIS,
-            "rag": self.DIFY_API_KEY_RAG,
-            "summary": self.DIFY_API_KEY_SUMMARY,
-        }
-
+    def chroma_path_abs(self) -> str:
+        path = Path(self.CHROMA_PATH)
+        if not path.is_absolute():
+            path = Path(__file__).resolve().parents[1] / path
+        return str(path)
 
 @lru_cache()
 def get_settings() -> Settings:

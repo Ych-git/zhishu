@@ -6,11 +6,27 @@ from sqlalchemy import select, func, and_
 
 from app.shared import get_db, APIResponse
 from app.shared.response import PageResponse
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import RequireAdmin, get_current_user
 from app.ai.service import AIService
 from app.ai.models import AITask
+from app.ai.schemas import AITaskDetail
+from app.exception import ForbiddenException, NotFoundException
 
 router = APIRouter()
+
+
+async def _get_accessible_ticket(db: AsyncSession, ticket_id: str, current_user):
+    from app.ticket.models import ServiceTicket
+
+    ticket = await db.scalar(select(ServiceTicket).where(ServiceTicket.id == ticket_id))
+    if not ticket:
+        raise NotFoundException("工单", ticket_id)
+    if current_user.role != "admin" and current_user.id not in {
+        ticket.creator_id,
+        ticket.assignee_id,
+    }:
+        raise ForbiddenException("无权访问该工单的 AI 功能")
+    return ticket
 
 
 @router.post("/ai/diagnosis")
@@ -20,16 +36,12 @@ async def diagnosis(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    # 幂等检查：已诊断过的工单直接返回已有结果，避免重复调用 Dify
-    from app.ticket.models import ServiceTicket
-    stmt = select(ServiceTicket).where(ServiceTicket.id == ticket_id)
-    r = await db.execute(stmt)
-    ticket = r.scalar_one_or_none()
-    if ticket and ticket.ai_analysis and not ticket.ai_analysis.get("degraded"):
+    ticket = await _get_accessible_ticket(db, ticket_id, current_user)
+    if ticket.ai_analysis and not ticket.ai_analysis.get("degraded"):
         return APIResponse.ok(data=ticket.ai_analysis, message="AI 诊断结果已存在（幂等）")
 
     svc = AIService(db)
-    result = await svc.diagnosis(ticket_id, title, description, attachments)
+    result = await svc.diagnosis(ticket_id, ticket.title, ticket.description, attachments)
     return APIResponse.ok(data=result, message="分析完成" if not result.get("degraded") else "AI服务降级")
 
 
@@ -51,6 +63,8 @@ async def summary(
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+    ticket = await _get_accessible_ticket(db, ticket_id, current_user)
+
     # 拼接处理日志和评论为 report 字符串
     def _extract_text(item, default: str = "") -> str:
         if isinstance(item, dict):
@@ -61,12 +75,12 @@ async def summary(
     report = "\n".join(p for p in report_parts if p)
 
     svc = AIService(db)
-    result = await svc.summary(ticket_id, description, report)
+    result = await svc.summary(ticket_id, ticket.description, report)
     return APIResponse.ok(data=result, message="总结生成完成" if not result.get("degraded") else "AI服务降级")
 
 
 # ========== AI 任务历史查询 ==========
-@router.get("/ai/tasks", response_model=APIResponse[PageResponse])
+@router.get("/ai/tasks", response_model=APIResponse[PageResponse[AITaskDetail]])
 async def list_ai_tasks(
     type: str | None = Query(None, description="任务类型: diagnosis/dispatch/rag/summary"),
     status: int | None = Query(None, description="状态: 0处理中 1成功 2失败"),
@@ -74,7 +88,7 @@ async def list_ai_tasks(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(get_current_user),
+    current_user=Depends(RequireAdmin),
 ):
     """AI 任务历史记录"""
     offset = (page - 1) * size
@@ -96,4 +110,6 @@ async def list_ai_tasks(
 
     stmt = base.order_by(AITask.created_at.desc()).offset(offset).limit(size)
     rows = (await db.execute(stmt)).scalars().all()
-    return APIResponse.ok(data=PageResponse(total=total, page=page, size=size, rows=rows))
+    return APIResponse[PageResponse[AITaskDetail]].ok(
+        data=PageResponse[AITaskDetail](total=total, page=page, size=size, rows=rows)
+    )

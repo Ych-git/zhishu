@@ -1,4 +1,4 @@
-"""AI 服务层 — 调用 Dify 客户端（Mock/Cloud），含降级策略"""
+"""AI 服务层：本地 Mock 或 LangGraph 工作流，包含业务降级策略。"""
 
 import asyncio
 import logging
@@ -6,18 +6,50 @@ from typing import ClassVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.dify_client import get_dify_client
+from app.ai.mock_backend import MockAIBackend
 from app.ai.models import AITask
 from app.config import settings
 from app.shared.audit import write_audit
 
 logger = logging.getLogger("zhishu.ai")
-client = get_dify_client()
+client = MockAIBackend()
 
 
 class AIService:
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def _run_diagnosis_backend(self, title: str, description: str, attachments: list | None) -> dict:
+        # Keep the deterministic mock client for local tests; production uses LangGraph.
+        if settings.AI_MODE == "mock":
+            return await client.run_diagnosis(title=title, description=description, attachments=attachments)
+        from app.ai.graphs import run_diagnosis
+        return await asyncio.to_thread(run_diagnosis, "", title, description, attachments)
+
+    async def _run_rag_backend(self, query: str) -> dict:
+        if settings.AI_MODE == "mock":
+            return await client.run_rag(query=query)
+        from app.ai.graphs import run_rag_query
+        return await asyncio.to_thread(run_rag_query, query)
+
+    async def _run_summary_backend(self, ticket_id: str, description: str, report: str) -> dict:
+        if settings.AI_MODE == "mock":
+            return await client.run_summary(description=description, report=report)
+        from app.ai.graphs import run_knowledge_summary
+        graph_result = await asyncio.to_thread(run_knowledge_summary, ticket_id, description, report)
+        proposal = graph_result.get("proposal") or {}
+        confidence = max(0.0, min(1.0, float(proposal.get("confidence") or 0.0)))
+        level = "high" if confidence >= 0.8 else "medium" if confidence >= 0.5 else "low"
+        return {
+            "workflow": "langgraph",
+            "similarity_score": confidence * 100,
+            "similarity_level": level,
+            "related_article": proposal.get("target_article_id"),
+            "summary": graph_result.get("summary") or {},
+            "knowledge_draft": proposal or None,
+            "references": graph_result.get("references", []),
+            "suggestion": proposal.get("reason", ""),
+        }
 
     async def _safe_call(self, workflow_name: str, task_type: str, business_id: str, inputs: dict, coro, **kwargs):
         """降级策略：AI 调用失败时不阻塞主流程，记录日志；同时写入 ai_task 表"""
@@ -51,7 +83,8 @@ class AIService:
     async def diagnosis(self, ticket_id: str, title: str, description: str, attachments: list | None = None) -> dict:
         result = await self._safe_call("diagnosis", "diagnosis", ticket_id,
                                         {"title": title, "description": description},
-                                        client.run_diagnosis, title=title, description=description, attachments=attachments)
+                                        self._run_diagnosis_backend, title=title, description=description,
+                                        attachments=attachments)
         result["ticket_id"] = ticket_id
 
         degraded = result.get("degraded")
@@ -88,7 +121,7 @@ class AIService:
             except Exception as flush_err:
                 logger.warning(f"AI 诊断数据回填 flush 失败（非致命）: ticket={ticket_id}, error={flush_err}")
 
-            # ② 状态跳转：待受理 → 待报价 + 发布事件（降级时也执行）
+            # ② 状态跳转：待受理 → 待报价（降级时也执行）
             if degraded and backfill_persisted:
                 await self.db.commit()
 
@@ -103,13 +136,6 @@ class AIService:
                         "ai_diagnosis",
                         f"AI 诊断{'降级' if degraded else '完成'}: {result.get('category', '未知')} / {result.get('priority', 'P3')}",
                     )
-                    from app.shared.event_publisher import publish_event
-                    await publish_event("ticket.quoting", {
-                        "ticket_id": ticket_id,
-                        "user_id": ticket.creator_id,
-                        "category": result.get("category"),
-                        "priority": result.get("priority"),
-                    })
                     transition_ok = True
                 except Exception as e:
                     logger.warning(f"AI 诊断后状态跳转失败（非致命）: ticket={ticket_id}, error={e}")
@@ -233,30 +259,20 @@ class AIService:
 
         await self.db.flush()
 
-        # 发布事件 → 通知各工程师有新工单待报价（并行发送）
-        from app.shared.event_publisher import publish_event, publish_delayed_event
-        await asyncio.gather(*[
-            publish_event("ticket.dispatch_created", {
-                "ticket_id": ticket_id,
-                "dispatch_id": d.id,
-                "engineer_id": d.engineer_id,
-                "user_id": d.engineer_id,
-                "category": category,
-                "priority": priority,
-                "expire_minutes": expire_minutes,
-            }) for d in dispatches
-        ])
-
-        # 发送延迟消息 — TTL 到期后自动触发超时检测（TTL + DLX 方案，并行发送）
-        ttl_ms = expire_minutes * 60 * 1000  # 分钟 → 毫秒
-        await asyncio.gather(*[
-            publish_delayed_event("dispatch.timeout", {
-                "ticket_id": ticket_id,
-                "dispatch_id": d.id,
-                "engineer_id": d.engineer_id,
-                "priority": priority,
-            }, ttl_ms=ttl_ms) for d in dispatches
-        ])
+        # Outbox 在事务提交后投递带 countdown 的 Celery 超时任务。
+        from app.outbox import OutboxService
+        for d in dispatches:
+            await OutboxService(self.db).add(
+                "dispatch.timeout",
+                {
+                    "ticket_id": ticket_id,
+                    "dispatch_id": d.id,
+                    "engineer_id": d.engineer_id,
+                    "priority": priority,
+                    "delay_seconds": expire_minutes * 60,
+                },
+                f"dispatch.timeout:{d.id}",
+            )
 
         logger.info(f"多方报价派单: ticket={ticket_id} priority={priority} expire={expire_minutes}min → {len(dispatches)} 位工程师")
         return dispatches
@@ -265,13 +281,14 @@ class AIService:
     async def rag_query(self, query: str, ticket_id: str | None = None) -> dict:
         return await self._safe_call("rag", "rag", ticket_id or "general",
                                       {"query": query},
-                                      client.run_rag, query=query)
+                                      self._run_rag_backend, query=query)
 
     async def summary(self, ticket_id: str, description: str, report: str) -> dict:
-        """工单总结 — 调 Dify 生成总结 + 知识库草稿，管理员审核后决定是否入库"""
+        """工单总结；生产模式使用 LangGraph，Mock 模式保留本地测试实现。"""
         result = await self._safe_call("summary", "summary", ticket_id,
                                         {"description": description, "report": report},
-                                        client.run_summary, description=description, report=report)
+                                        self._run_summary_backend, ticket_id=ticket_id,
+                                        description=description, report=report)
         result["ticket_id"] = ticket_id
 
         if not result.get("degraded"):

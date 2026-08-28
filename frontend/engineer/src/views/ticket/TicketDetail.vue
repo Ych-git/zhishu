@@ -21,6 +21,10 @@
           style="margin-bottom:20px"
         />
 
+        <div class="stage-shell"><TicketStageRail :status="ticket.status" /></div>
+        <div class="detail-grid">
+          <main class="detail-main">
+
         <!-- 工单信息 -->
         <el-card shadow="hover" class="section-card">
           <template #header><strong>工单信息</strong></template>
@@ -31,17 +35,6 @@
             <el-descriptions-item label="描述" :span="3">{{ ticket.description }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
-
-        <!-- AI 诊断 -->
-        <AIDiagnosisPanel
-          :visible="!!aiResult"
-          :loading="aiLoading"
-          :result="aiResult"
-          :degraded="aiDegraded"
-        />
-        <el-button v-if="!aiResult && !aiLoading" type="primary" plain style="margin-top:12px" @click="runDiagnosis">
-          <el-icon><Cpu /></el-icon> 运行 AI 诊断
-        </el-button>
 
         <!-- 报价管理 -->
         <el-card shadow="hover" class="section-card">
@@ -97,7 +90,7 @@
             <el-table-column label="状态" width="100">
               <template #default="{row}">
                 <el-tag :type="row.status==='locked'?'success':row.status==='confirmed'?'':row.status==='rejected'||row.status==='expired'?'danger':'warning'" size="small">
-                  {{ {pending:'待确认',confirmed:'待支付',locked:'已确认',rejected:'已驳回',expired:'已过期'}[row.status] || row.status }}
+                  {{ quotationStatusLabels[row.status] || row.status }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -143,6 +136,12 @@
           </div>
         </el-card>
 
+        <el-card v-if="ticket.status === 'processing'" shadow="never" class="section-card">
+          <template #header><strong>添加处理日志</strong></template>
+          <el-input v-model="logContent" type="textarea" :rows="4" maxlength="2000" show-word-limit placeholder="记录本次检查、处理过程和结果" :disabled="!!ticket.is_locked" />
+          <div class="action-row"><el-button type="primary" :disabled="!logContent.trim() || !!ticket.is_locked" @click="addLog">提交日志</el-button></div>
+        </el-card>
+
         <!-- 处理日志时间线 -->
         <el-card v-if="logs.length" shadow="hover" class="section-card">
           <template #header><strong>处理日志</strong></template>
@@ -167,6 +166,14 @@
             </div>
           </div>
         </el-card>
+          </main>
+          <aside class="ai-sidebar">
+            <div class="assistant-heading"><el-icon><Cpu /></el-icon><div><strong>智能知识助手</strong><span>基于当前工单提供辅助判断</span></div></div>
+            <AIDiagnosisPanel :visible="!!aiResult" :loading="aiLoading" :result="aiResult" :degraded="aiDegraded" />
+            <div v-if="!aiResult && !aiLoading" class="assistant-empty"><p>当前工单还没有可用的 AI 初诊结果。</p><el-button type="primary" plain @click="runDiagnosis">运行 AI 诊断</el-button></div>
+            <el-button class="knowledge-link" @click="router.push('/knowledge')">打开知识检索与 RAG 问答</el-button>
+          </aside>
+        </div>
       </template>
       <SkeletonCard v-else :count="2" />
   </div>
@@ -185,6 +192,7 @@ import PriorityTag from '@/components/business/PriorityTag.vue'
 import AIDiagnosisPanel, { type AIDiagnosisResult } from '@/components/business/AIDiagnosisPanel.vue'
 import AmountDisplay from '@/components/business/AmountDisplay.vue'
 import TicketTimeline from '@/components/business/TicketTimeline.vue'
+import TicketStageRail from '@/components/business/TicketStageRail.vue'
 import EmptyState from '@/components/business/EmptyState.vue'
 import SkeletonCard from '@/components/business/SkeletonCard.vue'
 import httpClient from '@/api/client'
@@ -214,6 +222,13 @@ const ticket = ref<any>(null)
 const logs = ref<any[]>([])
 const attachments = ref<any[]>([])
 const quotations = ref<QuotationBrief[]>([])
+const quotationStatusLabels: Record<string, string> = {
+  pending: '待确认',
+  confirmed: '待支付',
+  locked: '已确认',
+  rejected: '已驳回',
+  expired: '已过期',
+}
 
 // 是否已有主报价（仅检查当前工程师的报价，存在即隐藏"创建报价"按钮，只允许追加）
 const hasMainQuotation = computed(() => quotations.value.some(q => q.quotation_type === 'main' && q.creator_id === currentUserId))
@@ -307,16 +322,17 @@ function startAdditional(parent: QuotationBrief) {
 async function submitQuotation() {
   quotationSubmitting.value = true
   try {
-    const data: Record<string, unknown> = {
+    const data = {
       ticket_id: ticketId,
       service_fee: Math.round(quotationForm.serviceYuan * 100),
       repair_fee: Math.round(quotationForm.repairYuan * 100),
       parts_fee: Math.round(quotationForm.partsYuan * 100),
       remark: quotationForm.remark || undefined,
+      dispatch_id: dispatchId.value || undefined,
     }
-    if (dispatchId.value) data.dispatch_id = dispatchId.value
     if (addQuotationMode.value && parentQuotationId.value) {
-      await engineerQuotationApi.createAdditional({ ...data, parent_quotation_id: parentQuotationId.value })
+      const { dispatch_id: _dispatchId, ...quotationData } = data
+      await engineerQuotationApi.createAdditional({ ...quotationData, parent_quotation_id: parentQuotationId.value })
     } else {
       await engineerQuotationApi.create(data)
     }
@@ -365,12 +381,15 @@ async function addLog() {
 </script>
 
 <style scoped>
-.engineer-ticket-detail-page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.engineer-ticket-detail-page { max-width: 1360px; margin: 0 auto; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
 .header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ticket-title { font-size: 22px; font-weight: 700; color: #2d3436; margin: 0; }
 .ticket-no { font-size: 12px; color: #b0b0b0; }
-.section-card { margin-bottom: 20px; border-radius: 12px; }
+.stage-shell { margin-bottom: 18px; padding: 18px 12px 12px; overflow-x: auto; border: 1px solid #dbe3ee; background: #fff; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(300px, .8fr); gap: 18px; align-items: start; }
+.detail-main { min-width: 0; }
+.section-card { margin-bottom: 18px; border-radius: 4px; }
 .card-header-row { display: flex; justify-content: space-between; align-items: center; }
 .quotation-form { background: #f8f9fc; padding: 20px; border-radius: 12px; margin-bottom: 12px; }
 .quotation-form h4 { margin: 0 0 16px; font-size: 15px; color: #2d3436; }
@@ -379,4 +398,9 @@ async function addLog() {
 .image-item { text-align: center; }
 .image-name { font-size: 12px; color: #636e72; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
 .image-time { font-size: 11px; color: #b0b0b0; }
+.ai-sidebar { position: sticky; top: 0; min-height: 520px; padding: 18px; border: 1px solid #dbe3ee; background: #f8fafc; }
+.assistant-heading { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #dbe3ee; }
+.assistant-heading > .el-icon { color: var(--color-primary); font-size: 22px; }.assistant-heading div { display: flex; flex-direction: column; }.assistant-heading strong { font-size: 15px; }.assistant-heading span { color: var(--text-secondary); font-size: 11px; }
+.assistant-empty { padding: 28px 8px; text-align: center; }.assistant-empty p { margin-bottom: 14px; color: var(--text-secondary); font-size: 12px; }.knowledge-link { width: 100%; margin-top: 14px; }
+@media (max-width: 1020px) { .detail-grid { grid-template-columns: 1fr; }.ai-sidebar { position: static; } }
 </style>

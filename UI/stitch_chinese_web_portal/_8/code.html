@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>智枢售后服务平台 - 知识候选审核</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "inverse-on-surface": "#eaf1ff",
+                    "surface-container-lowest": "#ffffff",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "tertiary-container": "#645efb",
+                    "on-primary": "#ffffff",
+                    "on-surface": "#0b1c30",
+                    "primary-fixed-dim": "#afc6ff",
+                    "on-primary-fixed": "#001a43",
+                    "secondary-container": "#86f2e4",
+                    "surface-container-high": "#dce9ff",
+                    "on-tertiary-container": "#fffbff",
+                    "on-secondary": "#ffffff",
+                    "secondary": "#006a61",
+                    "on-secondary-fixed": "#00201d",
+                    "surface-variant": "#d3e4fe",
+                    "surface-bright": "#f8f9ff",
+                    "on-secondary-fixed-variant": "#005049",
+                    "status-urgent": "#ef4444",
+                    "on-error-container": "#93000a",
+                    "error-container": "#ffdad6",
+                    "surface-container-highest": "#d3e4fe",
+                    "secondary-fixed-dim": "#6bd8cb",
+                    "on-surface-variant": "#414755",
+                    "surface-dim": "#cbdbf5",
+                    "bg-sidebar": "#0f172a",
+                    "on-tertiary-fixed-variant": "#3323cc",
+                    "surface-container-low": "#eff4ff",
+                    "surface-tint": "#0059c7",
+                    "error": "#ba1a1a",
+                    "on-background": "#0b1c30",
+                    "on-primary-fixed-variant": "#004398",
+                    "on-tertiary-fixed": "#0f0069",
+                    "background": "#f8f9ff",
+                    "tertiary-fixed-dim": "#c3c0ff",
+                    "inverse-primary": "#afc6ff",
+                    "tertiary": "#4b41e1",
+                    "primary-fixed": "#d9e2ff",
+                    "secondary-fixed": "#89f5e7",
+                    "surface-container": "#e5eeff",
+                    "outline": "#727786",
+                    "status-warning": "#f59e0b",
+                    "inverse-surface": "#213145",
+                    "primary": "#0057c2",
+                    "admin-accent": "#334155",
+                    "border-subtle": "#e2e8f0",
+                    "primary-container": "#006ef2",
+                    "on-secondary-container": "#006f66",
+                    "status-success": "#22c55e",
+                    "engineer-accent": "#0d9488",
+                    "outline-variant": "#c1c6d7",
+                    "on-primary-container": "#fefcff",
+                    "client-accent": "#1677ff",
+                    "tertiary-fixed": "#e2dfff",
+                    "surface": "#f8f9ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "gap-md": "16px",
+                    "sidebar-width": "240px",
+                    "base": "4px",
+                    "gap-xs": "8px",
+                    "toolbar-height": "64px",
+                    "gap-sm": "12px",
+                    "gap-lg": "24px"
+            },
+            "fontFamily": {
+                    "body-sm": [
+                            "\"Inter, Microsoft YaHei\""
+                    ],
+                    "label-caps": [
+                            "\"Inter, Microsoft YaHei\""
+                    ],
+                    "body-base": [
+                            "\"Inter, Microsoft YaHei\""
+                    ],
+                    "numeric-data": [
+                            "Inter"
+                    ],
+                    "headline-lg": [
+                            "\"Inter, Microsoft YaHei\""
+                    ],
+                    "headline-md": [
+                            "\"Inter, Microsoft YaHei\""
+                    ],
+                    "title-sm": [
+                            "\"Inter, Microsoft YaHei\""
+                    ]
+            },
+            "fontSize": {
+                    "body-sm": [
+                            "13px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-caps": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-base": [
+                            "14px",
+                            {
+                                    "lineHeight": "22px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "numeric-data": [
+                            "18px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-lg": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "headline-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "title-sm": [
+                            "16px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-base h-screen flex overflow-hidden">
+<!-- SideNavBar -->
+<aside class="bg-bg-sidebar w-sidebar-width h-screen sticky left-0 top-0 border-r border-outline-variant flex flex-col py-gap-md px-gap-sm transition-all duration-200 ease-in-out shrink-0 hidden md:flex">
+<div class="mb-gap-lg px-gap-sm">
+<h1 class="font-headline-md text-headline-md font-bold text-surface-container-lowest">智枢售后服务平台</h1>
+<p class="text-outline-variant font-body-sm text-body-sm mt-1">专业·现代·高效</p>
+</div>
+<nav class="flex-1 space-y-1 overflow-y-auto">
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-body-base text-body-base">总览</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span class="font-body-base text-body-base">工作台</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="request_quote">request_quote</span>
+<span class="font-body-base text-body-base">待报价</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="engineering">engineering</span>
+<span class="font-body-base text-body-base">工单管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span class="font-body-base text-body-base">订单管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-body-base text-body-base">用户管理</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 bg-primary text-on-primary font-bold rounded-lg transition-all duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined" data-icon="menu_book" data-weight="fill" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+<span class="font-body-base text-body-base">知识库</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="settings_applications">settings_applications</span>
+<span class="font-body-base text-body-base">运行中心</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-body-base text-body-base">我的报价</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-outline-variant hover:text-surface-container-lowest transition-colors hover:bg-surface-variant/10 rounded-lg mt-auto" href="#">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+<span class="font-body-base text-body-base">个人中心</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col h-screen overflow-hidden bg-background">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest h-toolbar-height w-full sticky top-0 z-40 border-b border-border-subtle flex justify-between items-center px-gap-lg shrink-0">
+<div class="flex items-center gap-gap-lg">
+<div class="md:hidden">
+<span class="material-symbols-outlined text-on-surface cursor-pointer">menu</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold hidden md:block">智枢售后服务平台</h2>
+<nav class="hidden md:flex gap-6">
+<a class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors py-5 border-b-2 border-transparent" href="#">待受理</a>
+<a class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors py-5 border-b-2 border-transparent" href="#">待报价</a>
+<a class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors py-5 border-b-2 border-transparent" href="#">待支付</a>
+<a class="font-title-sm text-title-sm text-on-surface-variant hover:text-primary transition-colors py-5 border-b-2 border-transparent" href="#">处理中</a>
+</nav>
+</div>
+<div class="flex items-center gap-gap-md">
+<div class="relative hidden sm:block">
+<input class="pl-9 pr-4 py-1.5 bg-surface rounded-full border border-border-subtle focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-body-sm font-body-sm w-64 transition-all" placeholder="搜索..." type="text"/>
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant text-[20px]">search</span>
+</div>
+<button class="bg-primary text-on-primary font-title-sm text-title-sm px-4 py-2 rounded active:scale-95 transition-transform flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                    新建工单
+                </button>
+<div class="flex items-center gap-2 border-l border-border-subtle pl-4 ml-2">
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1 rounded-full hover:bg-surface">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1 rounded-full hover:bg-surface">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1 rounded-full hover:bg-surface">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-variant ml-2 overflow-hidden border border-border-subtle cursor-pointer">
+<img alt="用户头像" class="w-full h-full object-cover" data-alt="A small circular avatar placeholder image with a professional minimal geometric pattern in blue and white tones, suitable for a corporate tech platform profile icon." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBF8pvKoAB6NZd89OJpyXTVYy7BlHa76oGetQfFvJeVfT8vedhMecq7X3bH-PJ8iigOtZVfScC3wXP4HmFIFZfEsRplg6h0IVafEzIBCgzIv2YfK4kOzd-I_WNgMfIVVe-Yjp1k70bW5SGky8WhSibj6mCXbbLruhRLD3NPKIzrdVJQ093x2WD9jiV8uTXTkY9KPkwzEuruXT-os8LKPMYNsx_0wQ0Wse8UfeClXStTZAkwEPMv81jO"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Workspace: Split View -->
+<div class="flex-1 flex overflow-hidden">
+<!-- Left: Candidate List -->
+<div class="w-1/3 min-w-[320px] max-w-[400px] bg-surface-container-lowest border-r border-border-subtle flex flex-col h-full z-10">
+<div class="p-gap-md border-b border-border-subtle bg-surface-container-lowest sticky top-0 z-10">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">知识候选审核</h3>
+<div class="flex gap-2 mb-4">
+<button class="flex-1 py-1.5 px-3 bg-surface-variant text-primary font-title-sm text-title-sm rounded border border-primary/20">待审核 (12)</button>
+<button class="flex-1 py-1.5 px-3 bg-surface text-on-surface-variant font-title-sm text-title-sm rounded border border-border-subtle hover:bg-surface-variant/50 transition-colors">已处理</button>
+</div>
+<div class="relative">
+<input class="w-full pl-8 pr-3 py-2 bg-surface rounded border border-border-subtle focus:outline-none focus:border-primary text-body-sm font-body-sm" placeholder="筛选知识条目..." type="text"/>
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline-variant text-[18px]">filter_list</span>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<!-- List Item: Active -->
+<div class="p-gap-md border-b border-border-subtle bg-surface-low cursor-pointer border-l-4 border-l-primary hover:bg-surface transition-colors">
+<div class="flex justify-between items-start mb-2">
+<span class="inline-block px-2 py-0.5 bg-tertiary-container/10 text-tertiary-container text-[11px] font-bold rounded-full uppercase tracking-wider">AI Generated</span>
+<span class="text-outline text-body-sm font-body-sm">10 mins ago</span>
+</div>
+<h4 class="font-title-sm text-title-sm text-on-surface mb-1 line-clamp-2">工业机器人轴承异响故障排查指南</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-3">基于工单 WO-2023-0892 的维修记录提取的常见故障处理步骤，涉及润滑不足及磨损问题。</p>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1 text-outline font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[14px]">source</span>
+<span>来源工单</span>
+</div>
+<div class="flex items-center gap-1 text-outline font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[14px]">psychology</span>
+<span>置信度 92%</span>
+</div>
+</div>
+</div>
+<!-- List Item -->
+<div class="p-gap-md border-b border-border-subtle bg-surface-container-lowest cursor-pointer border-l-4 border-l-transparent hover:bg-surface transition-colors">
+<div class="flex justify-between items-start mb-2">
+<span class="inline-block px-2 py-0.5 bg-secondary-container/20 text-on-secondary-container text-[11px] font-bold rounded-full uppercase tracking-wider">User Submitted</span>
+<span class="text-outline text-body-sm font-body-sm">1 hour ago</span>
+</div>
+<h4 class="font-title-sm text-title-sm text-on-surface mb-1 line-clamp-2">液压泵压力不稳定解决方案</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-3">现场工程师提交的针对型号 HP-500 的压力波动调试方法和阀门清洗建议。</p>
+</div>
+<!-- List Item -->
+<div class="p-gap-md border-b border-border-subtle bg-surface-container-lowest cursor-pointer border-l-4 border-l-transparent hover:bg-surface transition-colors">
+<div class="flex justify-between items-start mb-2">
+<span class="inline-block px-2 py-0.5 bg-tertiary-container/10 text-tertiary-container text-[11px] font-bold rounded-full uppercase tracking-wider">AI Generated</span>
+<span class="text-outline text-body-sm font-body-sm">3 hours ago</span>
+</div>
+<h4 class="font-title-sm text-title-sm text-on-surface mb-1 line-clamp-2">控制面板报 E-04 通信错误处理</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 mb-3">汇总历史 15 份类似工单生成的标准排查流程，主要涉及总线电缆及接口松动。</p>
+</div>
+</div>
+</div>
+<!-- Right: Review Workspace -->
+<div class="flex-1 flex flex-col bg-background h-full overflow-hidden">
+<!-- Workspace Header -->
+<div class="h-toolbar-height bg-surface-container-lowest border-b border-border-subtle px-gap-lg flex justify-between items-center shrink-0">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary-container">psychology</span>
+<h3 class="font-title-sm text-title-sm text-on-surface">审核工作区: 工业机器人轴承异响故障排查指南</h3>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 border border-error text-error font-title-sm text-title-sm rounded hover:bg-error/5 transition-colors">驳回</button>
+<button class="px-4 py-2 bg-primary text-on-primary font-title-sm text-title-sm rounded hover:bg-primary/90 transition-colors shadow-sm">保存并批准入库</button>
+</div>
+</div>
+<!-- Workspace Content Scroll -->
+<div class="flex-1 overflow-y-auto p-gap-lg">
+<div class="max-w-4xl mx-auto space-y-gap-lg">
+<!-- AI Insights Card -->
+<div class="bg-surface-container-low border border-primary/20 rounded-xl p-gap-md relative overflow-hidden">
+<div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-bl-full -z-10"></div>
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary mt-0.5">auto_awesome</span>
+<div>
+<h4 class="font-title-sm text-title-sm text-on-surface mb-1">AI 知识提取摘要</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">该条目由系统基于近期 3 份高分评价的维修工单自动生成。提取了核心故障现象、排查步骤及预防建议。内容完整度高，建议重点审核润滑型号参数是否符合最新规范。</p>
+</div>
+</div>
+</div>
+<!-- Editor Form -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-lg shadow-sm">
+<div class="space-y-6">
+<!-- Title -->
+<div>
+<label class="block font-title-sm text-title-sm text-on-surface mb-2">知识标题</label>
+<input class="w-full px-4 py-2.5 bg-surface border border-border-subtle rounded focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-base text-body-base text-on-surface" type="text" value="工业机器人轴承异响故障排查指南"/>
+</div>
+<!-- Metadata -->
+<div class="grid grid-cols-2 gap-gap-md">
+<div>
+<label class="block font-title-sm text-title-sm text-on-surface mb-2">所属分类</label>
+<select class="w-full px-4 py-2.5 bg-surface border border-border-subtle rounded focus:outline-none focus:border-primary font-body-base text-body-base text-on-surface appearance-none">
+<option>机械故障 &gt; 轴承类</option>
+<option>电气故障</option>
+<option>软件系统</option>
+</select>
+</div>
+<div>
+<label class="block font-title-sm text-title-sm text-on-surface mb-2">适用产品型号</label>
+<input class="w-full px-4 py-2.5 bg-surface border border-border-subtle rounded focus:outline-none focus:border-primary font-body-base text-body-base text-on-surface" type="text" value="IR-2000, IR-2500系列"/>
+</div>
+</div>
+<!-- Content Editor Area -->
+<div>
+<label class="block font-title-sm text-title-sm text-on-surface mb-2">正文内容 (支持 Markdown)</label>
+<div class="border border-border-subtle rounded overflow-hidden">
+<!-- Toolbar -->
+<div class="bg-surface px-3 py-2 border-b border-border-subtle flex gap-2">
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">format_bold</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">format_italic</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">format_list_bulleted</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">format_list_numbered</span></button>
+<div class="w-px h-5 bg-border-subtle mx-1 my-auto"></div>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">link</span></button>
+<button class="p-1 text-on-surface-variant hover:text-primary rounded hover:bg-surface-variant/50"><span class="material-symbols-outlined text-[18px]">image</span></button>
+</div>
+<!-- Editor Canvas -->
+<textarea class="w-full h-64 p-4 bg-surface-container-lowest border-none focus:outline-none focus:ring-0 font-body-base text-body-base text-on-surface resize-y leading-relaxed">## 故障现象
+设备运行过程中，末端关节处出现周期性或不规则的异响，伴随轻微震动。高速运行时异响加剧，长时间运行可能导致过热报警。
+
+## 排查步骤
+1. **安全停机与目视检查**
+   切断主电源，佩戴安全护具。检查关节外部是否有润滑脂渗漏、密封圈破损或明显的机械干涉。
+
+2. **听诊与定位**
+   使用工业听诊器（或长柄螺丝刀）触碰各轴承座附近，通过手动低速盘车定位具体异响来源。重点排查 J3、J4 轴承。
+
+3. **润滑状态检查**
+   打开注油孔，检查润滑脂颜色是否发黑或含有金属颗粒。如发现异常，需取样化验。
+
+4. **间隙测试**
+   使用百分表测量轴承游隙。若超过标准值（&gt;0.05mm），说明轴承已严重磨损，需整体更换。
+
+## 解决方案
+- **初期异响（润滑不良）**：使用专用清洗剂清理旧脂，重新注入适量的高温极压锂基脂（型号：Mobilgrease XHP 222）。
+- **后期异响（物理磨损）**：需按维修手册拆解关节，更换整套轴承及密封件，重新标定零点。
+                                        </textarea>
+</div>
+</div>
+</div>
+</div>
+<!-- References & Attachments -->
+<div class="bg-surface-container-lowest border border-border-subtle rounded-xl p-gap-lg shadow-sm">
+<h4 class="font-title-sm text-title-sm text-on-surface mb-4">引用附件与来源工单</h4>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gap-md">
+<div class="flex items-center gap-3 p-3 border border-border-subtle rounded-lg bg-surface hover:border-primary/50 cursor-pointer transition-colors">
+<div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined">assignment</span>
+</div>
+<div class="overflow-hidden">
+<h5 class="font-title-sm text-body-sm text-on-surface truncate">工单 WO-2023-0892</h5>
+<p class="font-body-sm text-[12px] text-on-surface-variant truncate">处理人: 李工 | 状态: 已完成</p>
+</div>
+</div>
+<div class="flex items-center gap-3 p-3 border border-border-subtle rounded-lg bg-surface hover:border-primary/50 cursor-pointer transition-colors">
+<div class="w-10 h-10 rounded bg-secondary/10 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined">image</span>
+</div>
+<div class="overflow-hidden">
+<h5 class="font-title-sm text-body-sm text-on-surface truncate">现场磨损部件照片.jpg</h5>
+<p class="font-body-sm text-[12px] text-on-surface-variant truncate">提取自附件 | 2.4 MB</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom padding for scrollability -->
+<div class="h-gap-lg"></div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,10 +1,13 @@
 <template>
-  <div class="app-layout">
+  <div class="app-layout role-client">
     <!-- 侧边栏 -->
     <aside class="app-sidebar" :class="{ collapsed: sidebarCollapsed }">
       <div class="sidebar-brand">
         <div class="brand-icon"><el-icon :size="18"><Monitor /></el-icon></div>
-        <span v-show="!sidebarCollapsed" class="brand-text">智枢</span>
+        <div v-show="!sidebarCollapsed" class="brand-copy">
+          <span class="brand-text">智枢售后服务平台</span>
+          <span class="brand-subtitle">专业 · 现代 · 高效</span>
+        </div>
       </div>
 
       <nav class="sidebar-nav">
@@ -15,7 +18,7 @@
             :key="item.path"
             class="sidebar-item"
             :class="{ active: item.active }"
-            @click="$router.push(item.path)"
+            @click="navigate(item.path)"
           >
             <el-icon class="item-icon"><component :is="item.icon" /></el-icon>
             <span v-show="!sidebarCollapsed" class="item-label">{{ item.label }}</span>
@@ -52,6 +55,7 @@
           </div>
         </div>
         <div class="header-right">
+          <el-button v-if="route.path !== '/ticket/submit'" type="primary" :icon="Plus" @click="router.push('/ticket/submit')">提交报修</el-button>
           <el-dropdown trigger="click" @command="handleCommand">
             <div class="header-avatar">
               <el-avatar :size="32" style="background:var(--color-primary)">{{ avatarText }}</el-avatar>
@@ -83,14 +87,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import {
   HomeFilled, DocumentAdd, Tickets, Goods, User,
-  Fold, Expand, SwitchButton, Monitor
+  Fold, Expand, SwitchButton, Monitor, Plus
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const sidebarCollapsed = ref(false)
+const sidebarCollapsed = ref(window.innerWidth <= 900)
 
 const avatarText = computed(() => {
   const name = userStore.userInfo?.realName || '用'
@@ -126,6 +130,11 @@ const currentPageTitle = computed(() => {
 function handleCommand(cmd: string) {
   if (cmd === 'profile') router.push('/profile')
   if (cmd === 'logout') { userStore.logout(); router.push('/login') }
+}
+
+function navigate(path: string) {
+  router.push(path)
+  if (window.innerWidth <= 900) sidebarCollapsed.value = true
 }
 </script>
 

@@ -19,4 +19,20 @@ export const adminKnowledgeApi = {
 
   rejectDraft: (id: string) =>
     httpClient.delete(`/admin/knowledge/drafts/${id}`),
+
+  listCandidates: (params?: { page?: number; size?: number }) =>
+    httpClient.get('/admin/knowledge-candidates', { params }),
+
+  approveCandidate: (id: string, data: {
+    proposal_type: 'create' | 'merge'
+    target_article_id?: string
+    title: string
+    content: string
+    category_id?: string
+    tags: string[]
+    review_note?: string
+  }) => httpClient.post(`/admin/knowledge-candidates/${id}/approve`, data),
+
+  rejectCandidate: (id: string, review_note: string) =>
+    httpClient.post(`/admin/knowledge-candidates/${id}/reject`, { review_note }),
 }

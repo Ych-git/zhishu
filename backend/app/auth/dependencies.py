@@ -55,9 +55,8 @@ async def get_current_user(
         raise UnauthorizedException("账号已被禁用")
 
     try:
-        await redis.setex(
+        await redis.set(
             f"user_cache:{user_id}",
-            60,
             json.dumps(
                 {
                     "id": user.id,
@@ -70,6 +69,7 @@ async def get_current_user(
                 },
                 ensure_ascii=False,
             ),
+            ex=60,
         )
     except Exception as exc:
         logger.debug("User cache write skipped: user_id=%s, error=%s", user_id, exc)
